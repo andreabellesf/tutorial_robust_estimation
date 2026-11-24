@@ -1,4 +1,4 @@
-function [xPost,PPost,info,residuals] = updateRKF(xPred, PPred, y, satPos, nObs, clkMatrix, cfg, filtername)
+function [xPost,PPost,residuals,info] = updateRKF(xPred, PPred, y, satPos, nObs, clkMatrix, cfg, filtername)
 
     [idx, nx] = stateIndex(cfg.simulation.nCons);    
 
