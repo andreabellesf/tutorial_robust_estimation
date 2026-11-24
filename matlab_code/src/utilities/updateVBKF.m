@@ -1,4 +1,4 @@
-function [xUpdated,PUpdated,residuals] = updateVBKF(xPred, PPred, y, satPos, nObs, clkMatrix, cfg)
+function [xUpdated,PUpdated,residuals,info] = updateVBKF(xPred, PPred, y, satPos, nObs, clkMatrix, cfg)
 
 % initialization of variables
 nx = length(xPred);
@@ -105,5 +105,7 @@ end
 % Return the last estimated solution
 xUpdated = xNew;
 PUpdated = PNew;
+info.weights = inlier_probability;
+info.iterations = iteration;
 
 end

@@ -1,4 +1,4 @@
-function filter = runVBKF(trial, scenario, cfg, filtername)
+function filter = runVBKF(trial, scenario, cfg)
 % Robust Variational-based Kalman Filter for outlier rejection using GNSS pseudorange observations
 
 n = cfg.simulation.nEpochs;
@@ -66,7 +66,7 @@ for k = 1:n
 
     %% Update step
     
-    [xEst,PEst,info,residuals] = updateVBKF(xPred, PPred, y, satPos, nObsPerEpoch, clockMatrix, cfg, filtername);
+    [xEst,PEst,residuals,info] = updateVBKF(xPred, PPred, y, satPos, nObsPerEpoch, clockMatrix, cfg);
 
     %% Compute errors and NEES
 
