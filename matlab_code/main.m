@@ -54,6 +54,7 @@ cfg = nominal_scenario_config();
 % cfg = outliers_test_2_scenario_config();
 % cfg = outliers_test_3_scenario_config();
 
+
 rng(cfg.simulation.randomSeed);
 
 if ~exist(cfg.paths.results,'dir'), mkdir(cfg.paths.results); end
