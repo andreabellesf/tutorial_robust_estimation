@@ -1,11 +1,11 @@
-function [xPost,PPost,info,residuals] = updateRKF(xPred, PPred, y, satPos, nObs, clkMatrix, cfg, filtername)
+function [xPost,PPost,info,residuals] = updateRKF(xPred, PPred, y, satPos, nObs, clkMatrix, nCons, stdObs, filtername, cfgRkf)
 
-    [idx, nx] = stateIndex(cfg.simulation.nCons);    
+    [idx, nx] = stateIndex(nCons);    
 
     % Make sure measurement vector is a column
     y = y(:);
 
-    [~,H,R] = observationModel(xPred, satPos, nObs, clkMatrix, cfg);
+    [~,~,R] = observationModel(xPred, satPos, nObs, clkMatrix, nCons, stdObs);
 
     [L,~] = chol(R,'lower');
 
@@ -20,9 +20,9 @@ function [xPost,PPost,info,residuals] = updateRKF(xPred, PPred, y, satPos, nObs,
     errorState = zeros(nx,1);
 
     % Robust EKF loop
-    for it = 1:cfg.filters.rkf.maxIter
+    for it = 1:cfgRkf.maxIter
 
-        [h,H,~] = observationModel(xIter, satPos, nObs, clkMatrix, cfg);
+        [h,H,~] = observationModel(xIter, satPos, nObs, clkMatrix, nCons, stdObs);
         
         residuals = y - h;
 
@@ -40,7 +40,7 @@ function [xPost,PPost,info,residuals] = updateRKF(xPred, PPred, y, satPos, nObs,
 
         u = L \ residuals;
 
-        w = robustWeights(u,filtername,cfg.filters.rkf);
+        w = robustWeights(u,filtername,cfgRkf);
         w = w(:);
         W = diag(w);
 
@@ -49,7 +49,7 @@ function [xPost,PPost,info,residuals] = updateRKF(xPred, PPred, y, satPos, nObs,
         
         xIter = xNew;
 
-        if dxConv < cfg.filters.rkf.stateTol 
+        if dxConv < cfgRkf.stateTol 
             break
         end
 

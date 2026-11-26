@@ -1,20 +1,21 @@
 function [pos, clkOffset, residuals, P, G, reliable] = ...
     MultiGNSS_Snapshot( ...
-    pseudorange, satPos, clockMatrix, varargin)
+    pseudorange, satPos, varargin)
 %MULTIGNSS_SNAPSHOT Weighted least-squares GNSS positioning.
 %
 % [pos, clkOffset, residuals, P, G, reliable] = ...
-%     MultiGNSS_Snapshot_refactored(pseudorange, satPos, clockMatrix, ...)
+%     MultiGNSS_Snapshot_refactored(pseudorange, satPos, ...)
 %
 % Required inputs (full observation set, before subsetting):
 %   pseudorange  - N-by-1 corrected pseudoranges, in metres.
 %   satPos  - N-by-3 satellite ECEF positions, in metres.
-%   clockMatrix  - N-by-K clock indicator/design matrix. Examples:
+%
+% Name-value options:
+%   'nCons'      - Number of constellations available (default 1)
+%   'clkMatrix'  - N-by-K clock indicator/design matrix. Examples:
 %                  ones(N,1) for a shared receiver clock;
 %                  [ones(nGPS,1),zeros(nGPS,1);
 %                   zeros(nGAL,1),ones(nGAL,1)] for separate clocks.
-%
-% Name-value options:
 %   'subset'           - Selected observation indices or N-element logical
 %                        mask. [] (default) means all observations.
 %   'obsCovR'   - N-by-N covariance for the full observations, or
@@ -38,27 +39,46 @@ function [pos, clkOffset, residuals, P, G, reliable] = ...
 
     pseudorange = pseudorange(:);
     nSat = numel(pseudorange);
-    nCons = size(clockMatrix,2);
-    validateattributes(satPos, {'numeric'}, {'real','finite','size',[nSat,3]}, mfilename, 'satPos');
-    validateattributes(clockMatrix, {'numeric','logical'}, {'real','finite','2d'}, mfilename, 'clockMatrix');
-    if size(clockMatrix,1) ~= nSat || size(clockMatrix,2) < 1
-        error('clockMatrix must have N rows and at least one clock column.');
-    end
     validateattributes(pseudorange, {'numeric'}, {'real','finite'}, mfilename, 'pseudorange');
+    validateattributes(satPos, {'numeric'}, {'real','finite','size',[nSat,3]}, mfilename, 'satPos');
+
+    if isempty(pseudorange) || isempty(satPos)
+        pos(:) = NaN;
+        clkOffset(:) = NaN;
+        residuals(:) = NaN;
+        P(:) = NaN;
+        G(:) = NaN;
+        reliable(:) = NaN;
+        warning('pseudorange or satPos is empty.')
+        return;
+    end
+    
 
     parser = inputParser;
     parser.FunctionName = mfilename;
+    addParameter(parser, 'nCons', 1, @(x) isnumeric(x) && isscalar(x) && isfinite(x) && x>=1);
+    addParameter(parser, 'clkMatrix', ones(nSat, 1), @(x) isnumeric(x) || islogical(x));
     addParameter(parser, 'subset', [], @(x) isnumeric(x) || islogical(x));
     addParameter(parser, 'obsCovR', [], @(x) isnumeric(x) && ismatrix(x));
     addParameter(parser, 'initPosition', [0;0;0], @(x) isnumeric(x) && isreal(x) && numel(x)==3 && all(isfinite(x(:))));
-    addParameter(parser, 'initClockOffset', zeros(nCons,1), @(x) isnumeric(x) && isreal(x) && numel(x)==nCons && all(isfinite(x(:))));
+    addParameter(parser, 'initClockOffset', 0, @(x) isnumeric(x) && isreal(x) && all(isfinite(x(:))));
     addParameter(parser, 'maxIter', 100, @(x) isnumeric(x) && isscalar(x) && isfinite(x) && x>=1 && x==floor(x));
     addParameter(parser, 'errorTol', 1e-6, @(x) isnumeric(x) && isscalar(x) && isfinite(x) && x>0);
     addParameter(parser, 'conditionCheck', 1000, @(x) isnumeric(x) && isscalar(x) && isfinite(x) && x>0);
+    addParameter(parser, 'tropoCorr', 0 );
+    addParameter(parser, 'ionoCorr', 0 );
+    addParameter(parser, 'svClkOff', 0 );
     parse(parser, varargin{:});
     opts = parser.Results;
 
+    if isempty(pseudorange)
+        stop;
+    end
+
     % Resolve subset once, then apply it consistently to all observation data.
+    if size(opts.clkMatrix,1) ~= nSat || size(opts.clkMatrix,2) < 1
+        error('clockMatrix must have N rows and at least one clock column.');
+    end
     subset = opts.subset;
     if isempty(subset)
         subset = (1:nSat).';
@@ -76,7 +96,7 @@ function [pos, clkOffset, residuals, P, G, reliable] = ...
 
     yObs = pseudorange(subset);
     sv = satPos(subset,:);
-    C = double(clockMatrix(subset,:));
+    C = double(opts.clkMatrix(subset,:));
     m = numel(subset);
     nClock = size(C,2);
     nState = 3 + nClock;
@@ -98,18 +118,26 @@ function [pos, clkOffset, residuals, P, G, reliable] = ...
     end
 
     pos = opts.initPosition(:);
-    % clkOffset = zeros(nClock,1);
-    clkOffset = opts.initClockOffset(:);
+    clkOffset = zeros(nClock, 1);
     G = NaN(m,nState);
     residuals = NaN(m,1);
     P = NaN(nState,nState);
     reliable = false;
 
-    if m < nState || rank(C) < nClock
-        warning('Insufficient observations or missing constellation clock observability.');
+    if m < nState
+        warning('Insufficient observations.');
         pos(:) = NaN;
         clkOffset(:) = NaN;
         return;
+    end
+
+    if rank(C) < nClock
+        % warning('Insufficient observations or missing constellation clock observability.');
+        ii = all(C == 0, 1);
+        C(:, ii) = [];
+        clkOffset(ii.', :) = [];
+        nClock = size(C,2);
+        nState = 3 + nClock;
     end
 
     for iteration = 1:opts.maxIter
@@ -126,12 +154,11 @@ function [pos, clkOffset, residuals, P, G, reliable] = ...
         % Whitened WLS: minimizes ||L\(G*step - innovation)||^2.
         A = L\G;
         b = L\innovation;
-        if rank(A) < nState || cond(A) >= opts.conditionCheck
-            warning('GNSS geometry is rank deficient or poorly conditioned.');
-            break;
-        end
+        % if rank(A) < nState || cond(A) >= opts.conditionCheck
+        %     warning('GNSS geometry is rank deficient or poorly conditioned.');
+        %     break;
+        % end
         step = A\b;
-        % step = (G'*G)\G'*innovation;
         pos = pos + step(1:3);
         clkOffset = clkOffset + step(4:end);
 
@@ -142,11 +169,11 @@ function [pos, clkOffset, residuals, P, G, reliable] = ...
             if any(distance <= 0), break; end
             G = [delta ./ distance, C];
             A = L\G;
-            if rank(A) < nState || cond(A) >= opts.conditionCheck
-                break;
-            end
+            % if rank(A) < nState || cond(A) >= opts.conditionCheck
+            %     break;
+            % end
             earthRotationCorr = sv(:, 1:2)*[pos(2); -pos(1)] * 2.432387790989725e-13;
-            residuals = yObs - distance - C*clkOffset - earthRotationCorr;
+            residuals = yObs - distance - C*clkOffset - earthRotationCorr; % - opts.tropoCorr - opts.ionoCorr - opts.svClk;
             P = (A.'*A)\eye(nState);
             reliable = true;
             return;

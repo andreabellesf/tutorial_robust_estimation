@@ -1,18 +1,43 @@
-function saveFig(f,cfg,name)
-    if cfg.save.printPlotProgress
-        fprintf('[FIGURE] Exporting %s (keep open: %d)\n',name,cfg.save.keepFiguresOpen);
+function saveFig(f, varargin)
+% SAVEFIG Saves figure.
+%
+% REQUIRED INPUTS:
+%   f                 Figure handle
+%
+% Name-value options:
+%   'filepath'            
+%   'filename'
+%   'printPlotProgress' true or false
+%   'keepFiguresOpen'   true or false
+%   'exportPDF'         true or false
+
+    parser = inputParser;
+    parser.FunctionName = mfilename;
+    myFolder = fileparts(which(mfilename));
+    addParameter(parser, 'filepath', myFolder);
+    addParameter(parser, 'filename', 'Figure_1');
+    addParameter(parser, 'printPlotProgress', true, @(x) islogical(x));
+    addParameter(parser, 'keepFiguresOpen', true, @(x) islogical(x));
+    addParameter(parser, 'exportPDF', true, @(x) islogical(x));
+    parse(parser, varargin{:});
+    opts = parser.Results;
+
+    if ~exist(opts.filepath,'dir'), mkdir(opts.filepath); end
+
+    if opts.printPlotProgress
+        fprintf('[FIGURE] Exporting %s (keep open: %d)\n',opts.filename,opts.keepFiguresOpen);
     end
-    path=fullfile(cfg.paths.scenario,name);
+    path=fullfile(opts.filepath,opts.filename);
     try
         saveas(f,[path '.fig']);
         saveas(f,[path '.svg']);
-        if cfg.save.exportPDF,exportgraphics(f,[path '.pdf'],'ContentType','vector');end
+        if opts.exportPDF,exportgraphics(f,[path '.pdf'],'ContentType','vector');end
     catch ME
-        warning('Figure export issue (%s): %s',name,ME.message);
+        warning('Figure export issue (%s): %s',opts.filename,ME.message);
         saveas(f,[path '.fig']);
         saveas(f,[path '.svg']);
     end
-    if ~cfg.save.keepFiguresOpen
+    if ~opts.keepFiguresOpen
         close(f);
     end
 end

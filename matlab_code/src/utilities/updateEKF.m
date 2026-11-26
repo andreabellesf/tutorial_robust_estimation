@@ -1,11 +1,11 @@
-function [x,P,residuals] = updateEKF(xPred, PPred, y, satPos, nObs, clkMatrix, cfg)
+function [x,P,residuals] = updateEKF(xPred, PPred, y, satPos, nObs, clkMatrix, nCons, stdObs)
 
     nx = length(xPred);
 
     % Make sure measurement vector is a column
     y = y(:);
 
-    [hx,H,R] = observationModel(xPred, satPos, nObs, clkMatrix, cfg);
+    [hx,H,R] = observationModel(xPred, satPos, nObs, clkMatrix, nCons, stdObs);
 
     residuals = y - hx;
 

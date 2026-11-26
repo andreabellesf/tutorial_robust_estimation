@@ -1,4 +1,4 @@
-function trial = generateNoise(scenario, cfg)
+function trial = generateNoise(scenario, dt, nEpochs, sigma, outliers, noise_flag)
 %==========================================================================
 % FUNCTION: generateNoise
 %--------------------------------------------------------------------------
@@ -12,7 +12,9 @@ function trial = generateNoise(scenario, cfg)
 %
 % INPUT (from config):
 %   scenario
-%   cfg
+%   nEpochs
+%   sigma           : pseudorange std
+%   outliers        : outliers profile
 %
 % OUTPUT:
 %   noise           : generated noise vector [N_obs x 1]
@@ -24,15 +26,13 @@ function trial = generateNoise(scenario, cfg)
     %% Start from reference scenario
     trial.time = scenario.time;
     trial.gnss = scenario.gnss;
-    n = scenario.gnss.nSatellites; % number of observations
-    nEpochs = cfg.simulation.nEpochs; 
-    sigma = cfg.noisemodel.std; % pseudorange std
-    model = cfg.noisemodel.outliers.type;
-    nOutIntervals = size(cfg.noisemodel.outliers.times, 1);
-    idxEpochsOut = cfg.noisemodel.outliers.times;
-    eps = cfg.noisemodel.outliers.epsilon;
-    muOut = cfg.noisemodel.outliers.mu;
-    alpha = cfg.noisemodel.outliers.alpha;
+    nSatTotal = size(scenario.gnss.truePseudorange, 2); % maximum number of observations
+    model = outliers.type; % distribution model of outliers
+    nOutIntervals = size(outliers.times, 1);
+    idxEpochsOut = outliers.times;
+    eps = outliers.epsilon;
+    muOut = outliers.mu;
+    alpha = outliers.alpha;
 
     if size(eps, 1) ~= nOutIntervals
         eps = repmat(eps, [nOutIntervals 1]);
@@ -48,20 +48,23 @@ function trial = generateNoise(scenario, cfg)
 
     %% Base Gaussian noise (nominal, mean 0)
    
-    R = sigma^2 * eye(n);
+    R = sigma^2 * eye(nSatTotal);
     
-    noise = mgd( nEpochs, n, zeros(1,n), R ).';
+    noise = mgd( nEpochs, nSatTotal, zeros(1,nSatTotal), R );
 
-    if cfg.noisemodel.outliers.enabled
+    if outliers.enabled
 
         %% Generate outlier noise samples
         for i = 1:nOutIntervals
-            
-            %%% Randomly select which samples are outliers
-            nOut = round(n * eps(i));
-            indicesOutlier = randperm(n, nOut);
 
-            epochsOut = idxEpochsOut(i, 1):cfg.simulation.dt:idxEpochsOut(i, 2);
+            %%% Obtain number of visible satellites at each epoch
+            nSatCurrent = numel(find(~isnan(scenario.gnss.truePseudorange(i,:))));
+
+            %%% Randomly select which samples are outliers
+            nOut = round(nSatCurrent * eps(i));
+            indicesOutlier = randperm(nSatCurrent, nOut);
+
+            epochsOut = idxEpochsOut(i, 1):dt:idxEpochsOut(i, 2);
             nEpochsOut = numel(epochsOut);
 
             switch model
@@ -85,7 +88,7 @@ function trial = generateNoise(scenario, cfg)
 
             %%% Replace nominal samples by outliers
 
-            noise(indicesOutlier, epochsOut) = outliers;
+            noise(epochsOut, indicesOutlier) = outliers.';
 
             trial.gnss.trueIndicesOutlier{i} = indicesOutlier;
 
@@ -93,7 +96,11 @@ function trial = generateNoise(scenario, cfg)
 
     end
 
-    trial.gnss.pseudorange = scenario.gnss.idealPseudorange + noise;
+    if noise_flag
+        trial.gnss.pseudorange = scenario.gnss.truePseudorange + noise;
+    else
+        trial.gnss.pseudorange = scenario.gnss.truePseudorange;
+    end
 
     %% Store true measurement errors
     trial.gnss.truePseudorangeError = noise;

@@ -202,7 +202,7 @@ end
 %% Average residuals over MC simulations
 
 % Euclidean norm across measurements
-residualsNorm = sqrt(sum(residuals.^2, 1));
+residualsNorm = sqrt(sum(residuals.^2, 2, "omitnan"));
 % [nFilters x nEpochs x 1 x nRuns]
 
 % Average norm across Monte Carlo runs

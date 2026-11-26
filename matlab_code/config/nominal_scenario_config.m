@@ -27,24 +27,26 @@ cfg.paths.figures     = fullfile(cfg.paths.results, 'figures');
 cfg.paths.scenario  = fullfile(cfg.paths.figures, cfg.scenarioName);
 
 % Data filenames
+cfg.filename.gnssData.synthetic.name = 'opensky_2022_neustrelitz';
+cfg.filename.gnssData.real.name = 'doy188_2026_nEpochs_2000';
 cfg.filename.gnssData.synthetic.satellitePositions = 'opensky_2022_neustrelitz_satellite_positions'; % ECEF
 % cfg.filename.gnssData.synthetic.satellitePositions = 'opensky_2022_neustrelitz_satellite_positions_enu'; % ENU
 cfg.filename.gnssData.synthetic.satelliteInfo = 'opensky_SatelliteInformation';
-cfg.filename.gnssData.real = 'doy188_2026_COM14_broadcast_code';
+
 
 %% Simulation
 
 cfg.simulation.randomSeed = 42;
 cfg.simulation.dt       = 1;       % [s]
-cfg.simulation.nEpochs  = 1000;       % [-]
+cfg.simulation.nEpochs  = 2000;       % [-]
 cfg.simulation.nCons    = 2; % Number of GNSS constellations
 cfg.simulation.enableGPS = true; % Enable GPS constellation
 cfg.simulation.enableGAL = true; % Enable Galileo constellation
-cfg.simulation.enableRealData = false; % Enable real data loading or not (if not, synthetic data will be generated)
+cfg.simulation.enableRealData = true; % Enable real data loading or not (if not, synthetic data will be generated)
 
 %% Monte Carlo
 
-cfg.monteCarlo.numRuns = 20;
+cfg.monteCarlo.numRuns = 1;
 cfg.monteCarlo.baseSeed = 1000;
 cfg.monteCarlo.showProgress = true;
 
@@ -56,6 +58,7 @@ cfg.trajectory.initialDate=[2022 12 13 9 0 0];     % Insert initial time [year m
 cfg.trajectory.initialPosition = [0 0 0]; % [53.3295056 13.0717511 10];  % Initial location in 
 % latitude, longitude and height [deg; deg; m]
 cfg.trajectory.initialVelocity = [0 0 0];  % initial velocity in ENU frame [m/s; m/s; m/s]
+cfg.trajectory.initialClk = [0 0];
 
 % Parameters for the random initialization of the state parameters
 cfg.trajectory.initPosSigma = 30;      % m
@@ -68,6 +71,7 @@ cfg.trajectory.clkSigma = 1; % in [m/s] Random Walk description for the evolutio
 
 
 %% Observations noise and fault configuration
+cfg.noisemodel.enabled = false; 
 cfg.noisemodel.type = "gaussian"; % nominal noise model ("gaussian", "laplacian", "student-t")
 cfg.noisemodel.std = 1;     % standard deviation of nominal noise for pseudorange measurements [m]
 
@@ -90,19 +94,22 @@ cfg.filters.names = { ...
     'R-EKF', ...
     'C-EKF'};
 
+cfg.filters.nEpochs  = cfg.simulation.nEpochs;
+cfg.filters.nCons    = cfg.simulation.nCons;
+
 cfg.filters.initPosSigma = 30;      % m
 cfg.filters.initVelSigma = 2;       % m/s 
 cfg.filters.initClkSigma = 10^5;    % m (initial std for the clk offset (equal across all GNSS constellations)
 
 cfg.filters.initialPosition = cfg.trajectory.initialPosition(:) + cfg.filters.initPosSigma*randn(3,1); 
 cfg.filters.initialVelocity = cfg.trajectory.initialVelocity(:) + cfg.filters.initVelSigma*randn(3,1);
-cfg.filters.initialClkOffest = zeros(cfg.simulation.nCons, 1);
+cfg.filters.initialClkOffset = zeros(cfg.filters.nCons, 1); % cfg.filters.initClkSigma*randn(cfg.filters.nCons,1);
 
 cfg.filters.trajectory.type = "constant_velocity";
 
 % Process-noise standard deviations
 cfg.filters.velSigma = [0.1;0.1;0.1]; % expressed in the ENU frame, in [m/s/s]
-cfg.filters.clkSigma = 1; % in [m/s] Random Walk description for the evolution of the clock offsets (equal for all GNSS constellations)
+cfg.filters.clkSigma = 1e5; % in [m/s] Random Walk description for the evolution of the clock offsets (equal for all GNSS constellations)
 
 % Robust tuning constants
 cfg.filters.rkf.cHuber        = 1.345;

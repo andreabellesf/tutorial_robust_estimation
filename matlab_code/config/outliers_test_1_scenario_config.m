@@ -20,14 +20,18 @@ configDir = fileparts(mfilename('fullpath'));
 cfg.paths.root = fileparts(configDir);
 
 % Data directories
-cfg.paths.gnssData     = fullfile(cfg.paths.root, 'data');
+cfg.paths.gnssData.synthetic = fullfile(cfg.paths.root, 'data/synthetic');
+cfg.paths.gnssData.real      = fullfile(cfg.paths.root, 'data/real');
 cfg.paths.results     = fullfile(cfg.paths.root, 'results');
 cfg.paths.figures     = fullfile(cfg.paths.results, 'figures');
 cfg.paths.scenario  = fullfile(cfg.paths.figures, cfg.scenarioName);
 
 % Data filenames
-cfg.filename.gnssData.satellitePositions = 'opensky_2022_neustrelitz_satellite_positions_enu';
-cfg.filename.gnssData.satelliteInfo = 'opensky_SatelliteInformation';
+cfg.filename.gnssData.synthetic.name = 'opensky_2022_neustrelitz';
+cfg.filename.gnssData.real.name = 'doy188_2026_nEpochs_2000';
+cfg.filename.gnssData.synthetic.satellitePositions = 'opensky_2022_neustrelitz_satellite_positions'; % ECEF
+% cfg.filename.gnssData.synthetic.satellitePositions = 'opensky_2022_neustrelitz_satellite_positions_enu'; % ENU
+cfg.filename.gnssData.synthetic.satelliteInfo = 'opensky_SatelliteInformation';
 
 %% Simulation
 
@@ -37,10 +41,11 @@ cfg.simulation.nEpochs  = 1000;       % [-]
 cfg.simulation.nCons    = 2; % Number of GNSS constellations
 cfg.simulation.enableGPS = true; % Enable GPS constellation
 cfg.simulation.enableGAL = true; % Enable Galileo constellation
+cfg.simulation.enableRealData = false; % Enable real data loading or not (if not, synthetic data will be generated)
 
 %% Monte Carlo
 
-cfg.monteCarlo.numRuns = 20;
+cfg.monteCarlo.numRuns = 1;
 cfg.monteCarlo.baseSeed = 1000;
 cfg.monteCarlo.showProgress = true;
 
@@ -86,13 +91,16 @@ cfg.filters.names = { ...
     'R-EKF', ...
     'C-EKF'};
 
+cfg.filters.nEpochs  = cfg.simulation.nEpochs;
+cfg.filters.nCons    = cfg.simulation.nCons;
+
 cfg.filters.initPosSigma = 30;      % m
 cfg.filters.initVelSigma = 2;       % m/s 
 cfg.filters.initClkSigma = 10^5;    % m (initial std for the clk offset (equal across all GNSS constellations)
 
 cfg.filters.initialPosition = cfg.trajectory.initialPosition(:) + cfg.filters.initPosSigma*randn(3,1); 
 cfg.filters.initialVelocity = cfg.trajectory.initialVelocity(:) + cfg.filters.initVelSigma*randn(3,1);
-cfg.filters.initialClkOffest = zeros(cfg.simulation.nCons, 1);
+cfg.filters.initialClkOffset = cfg.filters.initClkSigma*randn(cfg.filters.nCons,1);
 
 cfg.filters.trajectory.type = "constant_velocity";
 

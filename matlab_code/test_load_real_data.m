@@ -1,6 +1,6 @@
 %% Test script to load real GNSS data
 
-clear all; % close all; clc;
+clear all; close all; clc;
 
 %%% Load files and functions in subdir
 myFolder = fileparts(which(mfilename)); % Determine where your m-file's folder is.
@@ -12,13 +12,13 @@ path      = fullfile(root, 'data/real');
 %% Config
 filename = 'doy188_2026_COM14_broadcast_code';
 % filename = 'berlin_waters_scene03_FrontLeft_broadcast_code';
-nEpochs = 1000;
+nEpochs = 2000; % 14284
+% nEpochs = 1639; 
 nCons = 2;
 nSatTotal = 68;
 
-posEstSPP = nan(3,nEpochs);
-clkOffEstSPP = nan(nCons,nEpochs);
-residualsSPP = cell(1,nEpochs);
+sppSolution = nan(nEpochs, 3+nCons);
+sppResiduals = cell(nEpochs);
 
 
 %% Load data 
@@ -30,14 +30,17 @@ rowCode = find(sum(~isnan(tmpCode), 2) >= 5, 1, 'first');
 tmpCodeCorr = data.obs_code_corrected(:, :,1);
 rowCodeCorr = find(sum(~isnan(tmpCodeCorr), 2) >= 5, 1, 'first');
 % rowCodeCorr = 10000; 
-% [row, col] = find(tmpCodeMeas);
 [rowSv, col] = find(data.svStatus);
-epochInit = rowCodeCorr;
-epochEnd  = rowCodeCorr+nEpochs-1;
+epochInit = rowCodeCorr; % 1;
+epochInit = 100;
+epochEnd  = epochInit+nEpochs-1; % nEpochs
+% epochEnd  = nEpochs;
 epochs = epochInit:1:epochEnd;
+dt = 1;
 
 nSat = nan(nEpochs,1);
 nSatGnss = nan(nEpochs, nCons);
+satId = num2cell(nan(nEpochs, nSatTotal));
 
 svAzim = nan(nEpochs,nSatTotal);
 svElev = nan(nEpochs,nSatTotal);
@@ -52,10 +55,12 @@ for t = 1:nEpochs
     % idxSat = find(~isnan(data.SV_PosX(k, :)));
     idSat = data.satellite_id(idxSat);
     nSat(t) = numel(idxSat);
+    
+    satId(t,idxSat) = idSat;
     nSatGnss(t,:) = [ sum(startsWith(idSat, 'G')), sum(startsWith(idSat, 'E'))];
-    svId = find(~isnan(tmpCodeCorr(k,:)));
+    svId = find(~isnan(tmpCodeCorr(k,1:nSatTotal)));
 
-    clockMatrix = zeros(nSat(t), 2);
+    clockMatrix = zeros(nSat(t), nCons);
     clockMatrix(:,1) = startsWith(idSat, 'G');
     clockMatrix(:,2) = startsWith(idSat, 'E');
 
@@ -72,24 +77,32 @@ for t = 1:nEpochs
     pseudorange = tmpCodeCorr(k, idxSat);
     pseudorange = pseudorange(:);
 
-    [pos, clkOffset, residuals, P, G, reliable] = MultiGNSS_Snapshot( pseudorange, satPos, clockMatrix);
+    tropoCorr = data.troposphere_m(k, idxSat).';
+    ionoCorr = data.ionosphere_delay_m(k, idxSat, 1).';
+    svClkOff = data.svClkOff(k, idxSat).';
 
-    posEstSPP(:, t) = pos;
-    clkOffEstSPP(validCols, t) = clkOffset;
-    residualsSPP{t} = residuals;
+    [pos, clkOffset, residuals, P, G, reliable] = MultiGNSS_Snapshot( pseudorange, satPos, ...
+                                                    'clkMatrix', clockMatrix, ...
+                                                    'tropoCorr', tropoCorr, ...
+                                                    'ionoCorr', ionoCorr, ...
+                                                    'svClkOff', svClkOff);
 
-    [svElev(t,svId), svAzim(t,svId)] = satelliteAzimthElevation(satPos, pos);
+    sppSolution(t, 1:3) = pos;
+    sppSolution(t, 3 + find(validCols)) = clkOffset;
+    sppResiduals{t} = residuals;
 
-    svSnr(t,svId) = data.obs_snr(k,svId);
+    if ~isempty(pseudorange) && ~isempty(satPos)
+        
+        [svElev(t,svId), svAzim(t,svId)] = satelliteAzimthElevation(satPos, pos);
+        svSnr(t,svId) = data.obs_snr(k,svId);
+
+    end
 
 end
 
-posErr_1 = data.receiver_spp_ecef_m(epochs,:) - data.GroundTruth(epochs, 3:end);
-posErr_1 = posErr_1.';
-posErrSquared_1 = sum(posErr_1.^2, 1);
-rmse_1 = sqrt(mean(posErrSquared_1, 3));
-
-
+posErr = sppSolution(:, 1:3) - data.GroundTruth(epochs, 3:end);
+posErrSquared = sum(posErr.^2, 2);
+rmse = sqrt(mean(posErrSquared, 3));
 
 %% Visualization
 set(groot,'defaultFigureColor','w')
@@ -100,32 +113,41 @@ set(groot,'defaultAxesFontSize',13);
 set(groot,'DefaultAxesXGrid','on')
 set(groot,'DefaultAxesYGrid','on')
 
-figure; plot(epochs, rmse_1); %grid on; 
+f=figure; plot(epochs, rmse); %grid on; 
+xlim([epochs(1) epochs(end)])
 xlabel('epochs','Interpreter','latex');
 ylabel('3D position RMSE [m]','Interpreter','latex');
-title(['SPP HU - GT: ' string(filename)],'Interpreter','latex', 'FontSize', 9)
+title("SPP Estimation Errors: " + string(filename), 'Interpreter','none', 'FontSize', 9)
 
-posErr_2 = posEstSPP - (data.GroundTruth(epochs, 3:end).');
-posErrSquared_2 = sum(posErr_2.^2, 1);
-rmse_2 = sqrt(mean(posErrSquared_2, 3));
+filenameFig = 'doy188_2026_nEpochs_2000';
 
-figure;  plot(epochs, rmse_2); %grid on; 
-xlabel('epochs','Interpreter','latex');
-ylabel('3D position RMSE [m]','Interpreter','latex');
-title(['SPP AB - GT: ' string(filename)],'Interpreter','latex', 'FontSize', 9)
-
-% save("data\real\berlin_waters_scene03.mat", 'pseudorange')
+% saveFig(f, 'filepath', path, 'filename', ['Fig_Pos_3D_RMSE_' filenameFig], ...
+%     'printPlotProgress', true, ...
+%     'keepFiguresOpen', true, ...
+%     'exportPDF', true);
 
 select=~isnan(svElev);
-
 aux1=svElev(select);
+f=skyPlot(svElev(select), svAzim(select), 'snr', svSnr(select));
 
+% saveFig(f, 'filepath', path, 'filename', ['Fig_SkyPlot_' filenameFig], ...
+%     'printPlotProgress', true, ...
+%     'keepFiguresOpen', true, ...
+%     'exportPDF', true);
 
+%% Save scenario
+GroundTruth.time = (0:nEpochs-1).' * dt;
+GroundTruth.position = data.GroundTruth(epochs, 3:end);
 
-% % plotGnssSkyplot(satPos, pos, satIDs, cfg)
+codeObs = tmpCodeCorr(epochs, 1:nSatTotal); 
+satPos_X = data.SV_PosX(epochs, 1:nSatTotal);
+satPos_Y = data.SV_PosY(epochs, 1:nSatTotal);
+satPos_Z = data.SV_PosZ(epochs, 1:nSatTotal);
 
-skyPlot(svElev(select), svAzim(select), 'snr', svSnr(select))
+tropoCorr = data.troposphere_m(epochs, :);
+ionoCorr = data.ionosphere_delay_m(epochs, :, 1);
+svClkOff = data.svClkOff(epochs, :);
 
-skyPlot(svElev(t,svId), svAzim(t,svId), 'snr', svSnr(t,svId),'satelliteId',idSat, 'makenewfigure',0 )
-
+save("data\real\doy188_2026_nEpochs_2000.mat", 'codeObs', 'satPos_X', 'satPos_Y', 'satPos_Z', 'satId', 'nSat', 'sppSolution', 'GroundTruth', 'tropoCorr', 'ionoCorr', 'svClkOff')
+% save("data\real\berlin_waters_scene03_nEpochs_1639.mat", 'codeObs', 'satPos_X', 'satPos_Y', 'satPos_Z', 'satId', 'nSat', 'sppSolution', 'GroundTruth')
 

@@ -60,18 +60,27 @@ if ~exist(cfg.paths.results,'dir'), mkdir(cfg.paths.results); end
 if ~exist(cfg.paths.figures,'dir'), mkdir(cfg.paths.figures); end
 if ~exist(cfg.paths.scenario,'dir'), mkdir(cfg.paths.scenario); end
 
-%% 2. Generate reference scenario
+%% 2. Load real scenario or generate reference scenario
 
-fprintf('Generating scenario...\n');
+if cfg.simulation.enableRealData
 
-scenario = generateScenario(cfg);
+    fprintf('Loading real scenario...\n');
+    
+    scenario = loadScenario(cfg);
+
+else
+    fprintf('Generating synthetic scenario...\n');
+    
+    scenario = generateScenario(cfg);
+    
+end
 
 % "scenario" should contain:
 %   scenario.time
 %   scenario.truth.position
 %   scenario.truth.velocity
 %   scenario.truth.x
-%   scenario.gnss.idealPseudorange
+%   scenario.gnss.truePseudorange
 %   scenario.gnss.satellitePosition (ENU)
 %   scenario.gnss.nSatellites
 
@@ -79,18 +88,19 @@ scenario = generateScenario(cfg);
 
 rng(cfg.simulation.randomSeed);
 
-example = generateNoise( scenario, cfg);
+% example = generateNoise( scenario, ...
+%     cfg.simulation.nEpochs, cfg.noisemodel.std, cfg.noisemodel.outliers);
 
 %% 3. Plot generated scenario
 
-if cfg.plot.scenario
-    plotScenario(scenario, example, cfg);
-end
-
-%%% Verify scenario
-if cfg.plot.verifyScenario
-    verifyScenario(scenario, cfg);
-end
+% if cfg.plot.scenario
+%     plotScenario(scenario, example, cfg);
+% end
+% 
+% %%% Verify scenario
+% if cfg.plot.verifyScenario
+%     verifyScenario(scenario, cfg);
+% end
 
 %% 4. Run Monte Carlo simulation
 

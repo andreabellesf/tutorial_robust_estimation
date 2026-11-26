@@ -2,9 +2,9 @@ function [mcEstimationFilters, mcEstimationResults, mcData, outliersLog] = runMo
 
 nRuns = cfg.monteCarlo.numRuns;
 nFilters = numel(cfg.filters.enabled);
-nEpochs = cfg.simulation.nEpochs;
-nObs = scenario.gnss.nSatellites;
-nCons = cfg.simulation.nCons;
+nEpochs = cfg.filters.nEpochs;
+nSatTotal = size(scenario.gnss.truePseudorange, 2); 
+nCons = cfg.filters.nCons;
 [~, nState] = stateIndex(nCons);
 outliersLog = [];
 
@@ -16,7 +16,7 @@ mcEstimationResults.estimationError = nan(nFilters, nState, nEpochs, nRuns);
 mcEstimationResults.neesFullSate = nan(nFilters, nEpochs, nRuns);
 mcEstimationResults.neesPos = nan(nFilters, nEpochs, nRuns);
 mcEstimationResults.neesVel = nan(nFilters, nEpochs, nRuns);
-mcEstimationResults.residuals = nan(nFilters, nObs, nEpochs, nRuns);
+mcEstimationResults.residuals = nan(nFilters, nSatTotal, nEpochs, nRuns);
 
 
 mcElapsed = zeros(nRuns,1);
@@ -31,7 +31,8 @@ for iRun = 1:nRuns
     %% Inject outliers / faults into GNSS measurements
     
     % Generate realization-specific measurements
-    trial = generateNoise( scenario, cfg); 
+    trial = generateNoise( scenario, cfg.simulation.dt, ...
+     cfg.simulation.nEpochs, cfg.noisemodel.std, cfg.noisemodel.outliers, cfg.noisemodel.enabled);
 
     %% Run all enabled filters
     [estimationFilters, ...

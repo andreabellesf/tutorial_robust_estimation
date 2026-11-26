@@ -1,5 +1,5 @@
 function [bestInliers, info] = snapshotRANSAC( ...
-    y, satPos, clkMatrix, xPred, PPred, sppState, cfg)
+    y, satPos, clkMatrix, xPred, PPred, sppState, nCons, noiseModel, cfgCekf)
 % SNAPSHOT RANSAC
 % Outlier detection for GNSS pseudorange measurements based on 
 % Snapshot RANSAC (subset-based consensus estimation)
@@ -17,29 +17,27 @@ function [bestInliers, info] = snapshotRANSAC( ...
 % sppState : struct with:
 %            .x     : SPP position/clock parameters
 %            .P     : optional covariance of .x
-% cfg      : configuration structure
+% cfgCekf      : configuration structure
 %
 % OUTPUTS:
 % bestInliers : indices of accepted observations
 % info        : diagnostic structure
 
-    nCons = cfg.simulation.nCons;
     [idxState, nx] = stateIndex(nCons);
 
     y = y(:);
     nObs = numel(y);
+    stdObs = noiseModel.std; 
 
     if ~isequal(size(satPos), [nObs,3])
         error('satPos must have dimensions N x 3.');
     end
 
-    c = cfg.filters.cekf;
-
     % Nominal measurement covariance
-    if isfield(cfg.noisemodel, 'R')
-        R = cfg.noisemodel.R;
+    if isfield(noiseModel, 'R')
+        R = noiseModel.R;
     else
-        sigma = cfg.noisemodel.std;
+        sigma = noiseModel.std;
         if isscalar(sigma)
             R = sigma^2 * eye(nObs);
         else
@@ -63,8 +61,8 @@ function [bestInliers, info] = snapshotRANSAC( ...
     if flag ~= 0
         error('Measurement covariance must be positive definite.');
     end
-    reference = lower(char(c.reference));
-    threshold = c.inlierThreshold;
+    reference = lower(char(cfgCekf.reference));
+    threshold = cfgCekf.inlierThreshold;
 
     if ~isscalar(threshold) || threshold <= 0
         error('Invalid inlier threshold.');
@@ -106,14 +104,14 @@ function [bestInliers, info] = snapshotRANSAC( ...
 
     %% Snapshot RANSAC
 
-    m = c.minSubsetSize;
+    m = cfgCekf.minSubsetSize;
 
     if nObs < m
         error('Insufficient observations for RANSAC.');
     end
 
-    p = c.probConfidence;
-    epsOut = c.priorProbOutlier;
+    p = cfgCekf.probConfidence;
+    epsOut = cfgCekf.priorProbOutlier;
 
     if p <= 0 || p >= 1 || ...
             epsOut < 0 || epsOut >= 1
@@ -129,7 +127,7 @@ function [bestInliers, info] = snapshotRANSAC( ...
         nIter = ceil(log1p(-p)/log1p(-probClean));
     end
 
-    nIter = min(nIter,c.maxIter);
+    nIter = min(nIter,cfgCekf.maxIter);
 
     bestCount = 0;
     bestCost = Inf;
@@ -144,8 +142,8 @@ function [bestInliers, info] = snapshotRANSAC( ...
     % Optional prior consistency check
     usePrior = false;
 
-    if isfield(c,'usePriorCheck')
-        usePrior = logical(c.usePriorCheck);
+    if isfield(cfgCekf,'usePriorCheck')
+        usePrior = logical(cfgCekf.usePriorCheck);
     end
 
     if usePrior
@@ -177,7 +175,7 @@ function [bestInliers, info] = snapshotRANSAC( ...
         % 2. Estimate candidate snapshot solution
         % try
             [posCand, clkCand, ~, ~, ~, ~] = MultiGNSS_Snapshot( ...
-                ySubset, satPosSubset, clkMatrixSubset, ...
+                ySubset, satPosSubset, 'clkMatrix', clkMatrixSubset, ...
                 'obsCovR', RSubset, ...
                 'initPosition', x0(idxState.pos), ...
                 'initClockOffset', x0(idxState.clk));
@@ -200,14 +198,13 @@ function [bestInliers, info] = snapshotRANSAC( ...
 
                 d2 = d'*(priorCov\d);
 
-                if d2 > c.priorThreshold
+                if d2 > cfgCekf.priorThreshold
                     continue;
                 end
             end
 
             % 4. Predict ALL observations
-            [yHat,~,~] = observationModel(xCand, satPos, nObs, ...
-                clkMatrix, cfg);
+            [yHat,~,~] = observationModel(xCand, satPos, nObs, clkMatrix, nCons, stdObs);
             yHat = yHat(:);
 
             if numel(yHat) ~= nObs || ...
@@ -243,9 +240,9 @@ function [bestInliers, info] = snapshotRANSAC( ...
     end
 
     % 7. Optional local optimization / refinement
-    if c.ransacRefinement && bestCount >= m
+    if cfgCekf.ransacRefinement && bestCount >= m
 
-        maxRefine = c.maxRefinementIter;
+        maxRefine = cfgCekf.maxRefinementIter;
 
         for j = 1:maxRefine
 
@@ -258,7 +255,7 @@ function [bestInliers, info] = snapshotRANSAC( ...
 
             try
                 [posRef, clkRef, ~, ~, ~, ~] = MultiGNSS_Snapshot( ...
-                    yRef, satPosRef, clkMatrixRef, ...
+                    yRef, satPosRef, 'clkMatrix', clkMatrixRef, ...
                     'obsCovR', RRef, ...
                     'initPosition', bestx(idxState.pos), ...
                     'initClockOffset', bestx(idxState.clk));
@@ -266,8 +263,7 @@ function [bestInliers, info] = snapshotRANSAC( ...
                 xRef(idxState.clk) = clkRef;
                 xRef = xRef(:);
 
-                [yHat,~,~] = observationModel(xRef, satPos, nObs, ...
-                    clkMatrix, cfg);
+                [yHat,~,~] = observationModel(xRef, satPos, nObs, clkMatrix, nCons, stdObs);
                 yHat = yHat(:);
 
                 if any(~isfinite(yHat))

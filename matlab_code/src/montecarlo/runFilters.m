@@ -1,8 +1,9 @@
 function [estimation, results]  = runFilters(trial, scenario, cfg)
 
 nFilters = numel(cfg.filters.enabled);
-nEpochs = cfg.simulation.nEpochs;
-nCons = cfg.simulation.nCons;
+nEpochs = cfg.filters.nEpochs;
+nCons = cfg.filters.nCons;
+nSatTotal = size(scenario.gnss.truePseudorange, 2); 
 [~, nState] = stateIndex(nCons);
 
 results = struct();
@@ -11,7 +12,7 @@ results.estimationError = nan(nFilters, nState, nEpochs);
 results.neesFullState = nan(nFilters, nEpochs);
 results.neesPos = nan(nFilters, nEpochs);
 results.neesVel = nan(nFilters, nEpochs);
-results.residuals = nan(nFilters, scenario.gnss.nSatellites, nEpochs);
+results.residuals = nan(nFilters, nSatTotal, nEpochs);
 
 for m = 1:nFilters
 
