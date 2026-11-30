@@ -4,7 +4,7 @@ nEpochs = cfg.simulation.nEpochs;
 nCons = cfg.simulation.nCons;
 
 %% Load data 
-filename = fullfile(cfg.paths.gnssData.real, cfg.filename.gnssData.real.name);
+filename = fullfile(cfg.paths.gnssData, cfg.filename.gnssData);
 load(filename);
 
 %% Time vector
@@ -45,8 +45,5 @@ scenario.gnss.satPosY = satPos_Y(1:nEpochs, :);
 scenario.gnss.satPosZ = satPos_Z(1:nEpochs, :);
 scenario.gnss.nSat = nSat(1:nEpochs, :);
 scenario.gnss.satId = satId(1:nEpochs, :);
-% scenario.gnss.tropoCorr = tropoCorr(1:nEpochs, :);
-% scenario.gnss.ionoCorr = ionoCorr(1:nEpochs, :);
-% scenario.gnss.svClkOff = svClkOff(1:nEpochs, :);
 
 end

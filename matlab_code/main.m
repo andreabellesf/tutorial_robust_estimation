@@ -49,16 +49,16 @@ fprintf('\n--------------------------------------\n');
 
 fprintf('\nSetting up cofiguration...\n');
 
-cfg = nominal_scenario_config();
-% cfg = outliers_test_1_scenario_config();
-% cfg = outliers_test_2_scenario_config();
-% cfg = outliers_test_3_scenario_config();
+% cfg = real_data_scenario_config();
+% cfg = synth_data_nominal_scenario_config();
+cfg = synth_data_outliers_test_1_scenario_config();
+% cfg = synth_data_outliers_test_2_scenario_config();
+% cfg = synth_data_outliers_test_3_scenario_config();
 
 rng(cfg.simulation.randomSeed);
 
 if ~exist(cfg.paths.results,'dir'), mkdir(cfg.paths.results); end
 if ~exist(cfg.paths.figures,'dir'), mkdir(cfg.paths.figures); end
-if ~exist(cfg.paths.scenario,'dir'), mkdir(cfg.paths.scenario); end
 
 %% 2. Load real scenario or generate reference scenario
 

@@ -10,6 +10,7 @@ function saveFig(f, varargin)
 %   'printPlotProgress' true or false
 %   'keepFiguresOpen'   true or false
 %   'exportPDF'         true or false
+%   'BackgroundColor'   'none' if background transparent
 
     parser = inputParser;
     parser.FunctionName = mfilename;
@@ -31,7 +32,7 @@ function saveFig(f, varargin)
     try
         saveas(f,[path '.fig']);
         saveas(f,[path '.svg']);
-        if opts.exportPDF,exportgraphics(f,[path '.pdf'],'ContentType','vector');end
+        if opts.exportPDF,exportgraphics(f,[path '.pdf'],'ContentType','vector','BackgroundColor','none');end
     catch ME
         warning('Figure export issue (%s): %s',opts.filename,ME.message);
         saveas(f,[path '.fig']);
