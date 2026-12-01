@@ -148,12 +148,13 @@ function [pos, clkOffset, residuals, P, G, reliable] = ...
             break;
         end
         G = [delta ./ distance, C];
-        earthRotationCorr = sv(:, 1:2)*[pos(2); -pos(1)] * 2.432387790989725e-13;
-        innovation = yObs - distance - C*clkOffset - earthRotationCorr;
+        % earthRotationCorr = sv(:, 1:2)*[pos(2); -pos(1)] * 2.432387790989725e-13;
+        % residuals = yObs - distance - C*clkOffset - earthRotationCorr;
+        residuals = yObs - distance - C*clkOffset;
 
-        % Whitened WLS: minimizes ||L\(G*step - innovation)||^2.
+        % Whitened WLS: minimizes ||L\(G*step - residuals)||^2.
         A = L\G;
-        b = L\innovation;
+        b = L\residuals;
         % if rank(A) < nState || cond(A) >= opts.conditionCheck
         %     warning('GNSS geometry is rank deficient or poorly conditioned.');
         %     break;
@@ -172,8 +173,9 @@ function [pos, clkOffset, residuals, P, G, reliable] = ...
             % if rank(A) < nState || cond(A) >= opts.conditionCheck
             %     break;
             % end
-            earthRotationCorr = sv(:, 1:2)*[pos(2); -pos(1)] * 2.432387790989725e-13;
-            residuals = yObs - distance - C*clkOffset - earthRotationCorr; % - opts.tropoCorr - opts.ionoCorr - opts.svClk;
+            % earthRotationCorr = sv(:, 1:2)*[pos(2); -pos(1)] * 2.432387790989725e-13;
+            % residuals = yObs - distance - C*clkOffset - earthRotationCorr; % - opts.tropoCorr - opts.ionoCorr - opts.svClk;
+            residuals = yObs - distance - C*clkOffset;
             P = (A.'*A)\eye(nState);
             reliable = true;
             return;

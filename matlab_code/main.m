@@ -51,8 +51,8 @@ fprintf('\nSetting up cofiguration...\n');
 
 % cfg = real_data_scenario_config();
 % cfg = synth_data_nominal_scenario_config();
-cfg = synth_data_outliers_test_1_scenario_config();
-% cfg = synth_data_outliers_test_2_scenario_config();
+% cfg = synth_data_outliers_test_1_scenario_config();
+cfg = synth_data_outliers_test_2_scenario_config();
 % cfg = synth_data_outliers_test_3_scenario_config();
 
 rng(cfg.simulation.randomSeed);

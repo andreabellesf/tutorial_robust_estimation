@@ -22,18 +22,27 @@ for m = 1:nFilters
 
         case 'EKF'
 
-            estimation.(filtername) = runEKF( ...
-                trial, scenario, cfg);
+            fprintf('\nRunning EKF...\n');
+
+            estimation.(filtername) = runEKF( trial, scenario, cfg);
 
         case 'Huber'
 
-            estimation.(filtername) = runRKF( ...
-                trial, scenario, cfg, filtername);
+            fprintf('\nRunning R-KF (Huber)...\n');
 
+            estimation.(filtername) = runRKF( trial, scenario, cfg, filtername);
 
         case 'CEKF'
-            estimation.(filtername) = runConsensusEKF( ...
-                trial, scenario, cfg);
+
+            fprintf('\nRunning Consensus-EKF...\n');
+
+            estimation.(filtername) = runConsensusEKF( trial, scenario, cfg);
+
+        case 'VBKF'
+
+            fprintf('\nRunning VB-EKF...\n');
+
+            estimation.(filtername) = runVBKF( trial, scenario, cfg);
 
         otherwise
 

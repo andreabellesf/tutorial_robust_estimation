@@ -32,7 +32,7 @@ cfg.filename.gnssData.satelliteInfo = 'opensky_SatelliteInformation';
 
 cfg.simulation.randomSeed = 42;
 cfg.simulation.dt       = 1;       % [s]
-cfg.simulation.nEpochs  = 4000;       % [-]
+cfg.simulation.nEpochs  = 1000;       % [-]
 cfg.simulation.nCons    = 2; % Number of GNSS constellations
 cfg.simulation.enableGPS = true; % Enable GPS constellation
 cfg.simulation.enableGAL = true; % Enable Galileo constellation
@@ -80,12 +80,17 @@ cfg.noisemodel.outliers.alpha = 10; % variance inflation factor for outliers
 cfg.filters.enabled = { ...
     'EKF', ...
     'Huber', ...
-    'CEKF'};
+    'CEKF', ...
+    'VBKF'};
 
 cfg.filters.names = { ...
     'EKF', ...
-    'R-KF', ...
-    'C-EKF'};
+    'R-EKF', ...
+    'C-EKF', ...
+    'VBKF'};
+
+cfg.filters.nEpochs  = cfg.simulation.nEpochs;
+cfg.filters.nCons    = cfg.simulation.nCons;
 
 cfg.filters.initPosSigma = 30;      % m
 cfg.filters.initVelSigma = 2;       % m/s 
@@ -93,7 +98,7 @@ cfg.filters.initClkSigma = 10^5;    % m (initial std for the clk offset (equal a
 
 cfg.filters.initialPosition = cfg.trajectory.initialPosition(:) + cfg.filters.initPosSigma*randn(3,1); 
 cfg.filters.initialVelocity = cfg.trajectory.initialVelocity(:) + cfg.filters.initVelSigma*randn(3,1);
-cfg.filters.initialClkOffest = zeros(cfg.simulation.nCons, 1);
+cfg.filters.initialClkOffset = zeros(cfg.filters.nCons, 1); % cfg.filters.initClkSigma*randn(cfg.filters.nCons,1);
 
 cfg.filters.trajectory.type = "constant_velocity";
 
@@ -118,6 +123,16 @@ cfg.filters.cekf.minSubsetSize = 5;
 cfg.filters.cekf.inlierThreshold = 3; % Maximum absolute normalized residual, default: 3.0 (three standard deviations)
 cfg.filters.cekf.ransacRefinement = false;
 cfg.filters.cekf.maxRefinementIter = 500;
+
+% VB iteration parameters
+cfg.filters.vbkf.maxIter = 30;   % Prevent an unbounded iteration loop.
+cfg.filters.vbkf.convergenceThreshold = 1e-9;
+cfg.filters.vbkf.minNumberInliner = 3;     % Original code falls back when <=5 paired sats remain.
+cfg.filters.vbkf.inlierThreshold = 1e-6;
+
+% Independent Beta priors for the measurements (default: 0.95 and 0.05).
+cfg.filters.vbkf.priorMean = 0.95;
+cfg.filters.vbkf.priorConcentration = 1;
 
 %% Metrics
 

@@ -35,8 +35,7 @@ for iRun = 1:nRuns
      cfg.simulation.nEpochs, cfg.noisemodel.std, cfg.noisemodel.outliers, cfg.noisemodel.enabled);
 
     %% Run all enabled filters
-    [estimationFilters, ...
-        estimationResults] = runFilters( trial, scenario, cfg);
+    [estimationFilters, estimationResults] = runFilters( trial, scenario, cfg);
 
     %% Monte-Carlo timing parameters
    

@@ -17,9 +17,10 @@ for i = 1:nObs
     clkOff = state(idx.clk(clkMatrix(i, :))); 
 
 
-    earthRotationCorr = satPos(i, 1:2)*[state(idx.pos(2)); - state(idx.pos(1))] * 2.432387790989725e-13;
+    % earthRotationCorr = satPos(i, 1:2)*[state(idx.pos(2)); - state(idx.pos(1))] * 2.432387790989725e-13;
 
-    hx(i) = distance + clkOff + earthRotationCorr;   
+    % hx(i) = distance + clkOff + earthRotationCorr;  
+    hx(i) = distance + clkOff;
 
     H(i, idx.pos) = delta / distance;
     H(i, idx.vel) = zeros(1, numel(idx.vel));

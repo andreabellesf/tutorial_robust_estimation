@@ -27,6 +27,7 @@ tmpCode = data.obs_code(:, :,1);
 nEpochsTotal = size(tmpCode, 1); 
 rowCode = find(sum(~isnan(tmpCode), 2) >= 5, 1, 'first');
 tmpCodeCorr = data.obs_code_corrected(:, :,1);
+tmpCodeCorrER = data.obs_code_corrected(:, :,1);
 rowCodeCorr = find(sum(~isnan(tmpCodeCorr), 2) >= 5, 1, 'first');
 % rowCodeCorr = 10000; 
 [rowSv, col] = find(data.svStatus);
@@ -46,7 +47,7 @@ svAzim = nan(nEpochs,nSatTotal);
 svElev = nan(nEpochs,nSatTotal);
 svSnr = nan(nEpochs,nSatTotal);
 
-sppSolution = nan(nEpochs, 3+nCons);
+sppSolutionTmp = nan(nEpochs, 3+nCons);
 sppResiduals = cell(nEpochs);
 
 for t = 1:nEpochs
@@ -84,14 +85,26 @@ for t = 1:nEpochs
     ionoCorr = data.ionosphere_delay_m(k, idxSat, 1).';
     svClkOff = data.svClkOff(k, idxSat).';
 
-    [pos, clkOffset, residuals, P, G, reliable] = MultiGNSS_Snapshot( pseudorange, satPos, ...
-                                                    'clkMatrix', clockMatrix, ...
-                                                    'tropoCorr', tropoCorr, ...
-                                                    'ionoCorr', ionoCorr, ...
-                                                    'svClkOff', svClkOff);
+    if any(isnan(pseudorange))
+        warning('pseudorange contains NaN values.')
+    end
 
-    sppSolution(t, 1:3) = pos;
-    sppSolution(t, 3 + find(validCols)) = clkOffset;
+    % [pos, clkOffset, residuals, P, G, reliable] = MultiGNSS_Snapshot( pseudorange, satPos, ...
+    %                                                 'clkMatrix', clockMatrix, ...
+    %                                                 'tropoCorr', tropoCorr, ...
+    %                                                 'ionoCorr', ionoCorr, ...
+    %                                                 'svClkOff', svClkOff);
+
+    [pos, clkOffset, residuals, P, G, reliable, pseudorangeCorrER] = MultiGNSS_Snapshot_2( pseudorange, satPos, ...
+                                                                        'clkMatrix', clockMatrix, ...
+                                                                        'tropoCorr', tropoCorr, ...
+                                                                        'ionoCorr', ionoCorr, ...
+                                                                        'svClkOff', svClkOff);
+
+    tmpCodeCorrER(k, idxSat) = pseudorangeCorrER;
+
+    sppSolutionTmp(t, 1:3) = pos;
+    sppSolutionTmp(t, 3 + find(validCols)) = clkOffset;
     sppResiduals{t} = residuals;
 
     if ~isempty(pseudorange) && ~isempty(satPos)
@@ -107,7 +120,7 @@ epochs = 10285:14284;
 nEpochs = numel(epochs);
 time = (0:nEpochs-1).' * dt;
 
-posErr = sppSolution(epochs, 1:3) - data.GroundTruth(epochs, 3:end);
+posErr = sppSolutionTmp(epochs, 1:3) - data.GroundTruth(epochs, 3:end);
 posErrSquared = sum(posErr.^2, 2);
 rmse = sqrt(mean(posErrSquared, 3));
 
@@ -131,6 +144,18 @@ saveFig(f, 'filepath', path, 'filename', ['Fig_Pos_3D_RMSE_' filenameFig], ...
     'keepFiguresOpen', true, ...
     'exportPDF', true);
 
+f=figure; plot(time, rmse, 'LineWidth', 2); %grid on; 
+xlim([time(1) time(end)])
+xlabel('epochs','Interpreter','latex');
+ylabel('3D Position RMSE [m]','Interpreter','latex');
+title("3D Position Estimation Errors", 'Interpreter','latex')
+yscale('log')
+
+saveFig(f, 'filepath', path, 'filename', ['Fig_Pos_3D_RMSE_Log_' filenameFig], ...
+    'printPlotProgress', true, ...
+    'keepFiguresOpen', true, ...
+    'exportPDF', true);
+
 svElevTmp = svElev(epochs, :);
 svAzimTmp = svAzim(epochs, :);
 svSnrTmp = svSnr(epochs, :);
@@ -144,7 +169,7 @@ saveFig(f, 'filepath', path, 'filename', ['Fig_SkyPlot_' filenameFig], ...
     'exportPDF', true);
 
 [lat, lon, alt] = ecef2lla_hkn(data.GroundTruth(5000:end, 3:end));
-f=figure; geoscatter(lat,lon)
+f=figure; geoscatter(lat, lon, 10, 'k', 'filled');
 
 saveFig(f, 'filepath', path, 'filename', ['Fig_Trajectory_Map_' filenameFig], ...
     'printPlotProgress', true, ...
@@ -167,6 +192,8 @@ nSat = nSatTmp(epochs, 1);
 tropoCorr = data.troposphere_m(epochs, :);
 ionoCorr = data.ionosphere_delay_m(epochs, :, 1);
 svClkOff = data.svClkOff(epochs, :);
+
+sppSolution = sppSolutionTmp(epochs,:);
 
 save("dataset_Munich_DOY188_2026_Car_nEpochs_4000.mat", 'codeObs', 'satPos_X', 'satPos_Y', 'satPos_Z', 'satId', 'nSat', 'sppSolution', 'GroundTruth')
 % save("data\real\berlin_waters_scene03_nEpochs_1639.mat", 'codeObs', 'satPos_X', 'satPos_Y', 'satPos_Z', 'satId', 'nSat', 'sppSolution', 'GroundTruth')

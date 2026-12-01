@@ -72,11 +72,9 @@ for k = 1:n
     %% Init using SPP solution
     if k == 1
         % Get SPP for cross-checking
-        [posSPP, clkSPP, residuals, ~, ~, ~] = MultiGNSS_Snapshot( ...
-            y, satPos, 'clkMatrix', clockMatrix);
+        [posSPP, clkSPP, residuals, ~, ~, ~] = MultiGNSS_Snapshot( y, satPos, 'clkMatrix', clockMatrix);
         x(idx.pos) = posSPP;
         x(idx.clk) = clkSPP;
-
     end
 
     %% Prediction step
@@ -85,24 +83,14 @@ for k = 1:n
 
     %% Update step
 
-    [xEst,PEst,residuals] = updateEKF(xPred, PPred, y, satPos, nObsEpoch, ...
-        clockMatrix, nCons, cfg.noisemodel.std);
+    [xEst,PEst,residuals] = updateEKF(xPred, PPred, y, satPos, nObsEpoch, clockMatrix, nCons, cfg.noisemodel.std);
 
     %% Compute errors and NEES
 
-    [errorEst(:, k), ...
-        errorEstPos(:, k), ...
-        errorEstVel(:, k)  ...
-        ] = computeEstimationErrors( xEst, ...
-                                     scenario.truth.x(:, k),     ...
-                                     idx);
+    [errorEst(:, k), errorEstPos(:, k), errorEstVel(:, k)] = computeEstimationErrors( xEst, scenario.truth.x(:, k), idx);
 
-    [neesFullState(:, k), ...
-    neesPos(:, k), ...
-    neesVel(:, k)  ...
-    ] = computeNees( errorEst(:, k), ...
-                     PEst,     ...
-                     idx);
+    [neesFullState(:, k), neesPos(:, k), neesVel(:, k)] = computeNees( errorEst(:, k), PEst, idx);
+
 
     %% Store estimated state
 
