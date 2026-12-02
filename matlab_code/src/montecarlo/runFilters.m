@@ -20,19 +20,16 @@ for m = 1:nFilters
     switch filtername
 
         case 'EKF'
-
-            estimation.(filtername) = runEKF( ...
-                trial, scenario, cfg);
+            estimation.(filtername) = runEKF( trial, scenario, cfg);
 
         case 'Huber'
-
-            estimation.(filtername) = runRKF( ...
-                trial, scenario, cfg, filtername);
-
+            estimation.(filtername) = runRKF( trial, scenario, cfg, filtername);
 
         case 'CEKF'
-            estimation.(filtername) = runConsensusEKF( ...
-                trial, scenario, cfg);
+            estimation.(filtername) = runConsensusEKF( trial, scenario, cfg);
+
+        case 'VBKF'
+            estimation.(filtername) = runVBKF( trial, scenario, cfg);
 
         case 'GMM'
             estimation.(filtername) = runGMMKF( ...
