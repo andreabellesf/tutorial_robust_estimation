@@ -110,6 +110,7 @@ metrics = computeMetrics(mcEstimationResults, cfg);
 
 if cfg.plot.metrics
     plotMetrics(scenario, metrics, cfg);
+    plotGmmDiagnostics(scenario, mcFilterResults, mcData, cfg);
 end
 
 %% 7. Save results and figures

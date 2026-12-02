@@ -34,6 +34,14 @@ for m = 1:nFilters
             estimation.(filtername) = runConsensusEKF( ...
                 trial, scenario, cfg);
 
+        case 'GMM'
+            estimation.(filtername) = runGMMKF( ...
+                trial, scenario, cfg, false);
+
+        case 'GMMEM'
+            estimation.(filtername) = runGMMKF( ...
+                trial, scenario, cfg, true);
+
         otherwise
 
             error('Unknown filter: %s', filtername);
