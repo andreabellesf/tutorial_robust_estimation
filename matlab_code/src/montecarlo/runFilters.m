@@ -39,6 +39,9 @@ for m = 1:nFilters
             estimation.(filtername) = runGMMKF( ...
                 trial, scenario, cfg, true);
 
+        case 'StudentT'
+            estimation.(filtername) = runStudentTKF( trial, scenario, cfg);
+
         otherwise
 
             error('Unknown filter: %s', filtername);

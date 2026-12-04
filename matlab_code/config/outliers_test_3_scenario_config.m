@@ -79,12 +79,18 @@ cfg.noisemodel.outliers.alpha = 10; % variance inflation factor for outliers
 cfg.filters.enabled = { ...
     'EKF', ...
     'Huber', ...
-    'VBKF'};
+    'GMM', ...
+    'GMMEM', ...
+    'VBKF', ...
+    'StudentT'};
 
 cfg.filters.names = { ...
     'EKF', ...
     'R-KF', ...
-    'VBKF'};
+    'GMM-KF', ...
+    'GMM-EM-KF', ...
+    'VBKF', ...
+    'Student-t KF'};
 
 cfg.filters.initPosSigma = 30;      % m
 cfg.filters.initVelSigma = 2;       % m/s 
@@ -117,6 +123,28 @@ cfg.filters.cekf.minSubsetSize = 5;
 cfg.filters.cekf.inlierThreshold = 3; % Maximum absolute normalized residual, default: 3.0 (three standard deviations)
 cfg.filters.cekf.ransacRefinement = false;
 cfg.filters.cekf.maxRefinementIter = 500;
+
+% GMM-KF: fixed 2-component noise model, the outlier model of test 1,
+% used unchanged in every scenario
+cfg.filters.gmm.weights = [0.7, 0.3];         % P(nominal), P(outlier)
+cfg.filters.gmm.means   = [0, 7.5];           % [m] nominal: 0 (no bias); outlier: 7.5 (middle of test 1's unifrnd(5,10))
+cfg.filters.gmm.sigmas  = [1, sqrt(10)];      % [m] nominal: 1 m std; outlier: sqrt(alpha)*std with alpha = 10
+
+% GMM-EM-KF: same filter, mixture parameters learned online with EM,
+% starting from a neutral design (no knowledge of the test scenarios)
+cfg.filters.gmmem.init.weights = [0.9, 0.1];   % P(nominal), P(outlier)
+cfg.filters.gmmem.init.means   = [0, 0];       % [m] nominal: 0 (no bias); outlier: 0 (learned, kept >= 0)
+cfg.filters.gmmem.init.sigmas  = [1, 10];      % [m] nominal: 1 m std (fixed); outlier: 10 m (learned)
+cfg.filters.gmmem.forgetting    = 0.98;        % memory of about 1/(1-0.98) = 50 epochs
+cfg.filters.gmmem.priorStrength = 5;           % the starting values count as 5 measurements
+cfg.filters.gmmem.piMin         = 0.01;        % keep the weights away from 0
+cfg.filters.gmmem.varMinFactor  = 4;           % outlier variance >= 4 x nominal variance
+
+% Student-t KF: generic heavy-tailed noise model (not tuned to any test)
+cfg.filters.studentt.nu        = 4;      % degrees of freedom (heavy tails; nu -> inf gives the EKF)
+cfg.filters.studentt.sigma     = 1;      % [m] scale = nominal std
+cfg.filters.studentt.maxIter   = 10;     % maximum VB iterations per epoch
+cfg.filters.studentt.weightTol = 1e-4;   % stop when the weights change less than this
 
 %% Metrics
 
