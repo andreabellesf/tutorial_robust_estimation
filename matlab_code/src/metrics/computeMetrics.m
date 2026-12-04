@@ -1,16 +1,19 @@
-function metrics = computeMetrics(mcEstimationResults, cfg)
+function metrics = computeMetrics(estimatesMC, metricsMC, nCons, cfgMetrics)
+%--------------------------------------------------------------------------
+% computeMetrics:    Compute Monte Carlo navigation performance metrics.
+%
+%   Inputs:
+%       estimatesMC         - Filter estimation outputs (Position, velocity, clock offset) for all MC runs [struct]
+%       metricsMC           - Filter estimation performance metrics(Error, RMSE, NEES, residuals) for all MC runs [struct]
+%       nCons               - Selected number of GNSS constellations for the simulation [1 x 1] (double)
+%       cfgMetrics          - Contains configuration parameters for metrics computation [struct]
 
-%COMPUTEMETRICS Compute Monte Carlo navigation performance metrics.
-%
-% INPUTS:
-%   mcResults.estimationError : [nFilters x nEpochs x nState x nRuns]
-%
-%   cfg.filters.names      : filter names, e.g.
-%                            {'EKF','UKF','WLS'}
-%
-% OUTPUT:
-%   metrics.rmse           : [nFilters x nState x nEpochs]
-%   metrics. ...           : [nFilters x nState x nEpochs]
+%   Outputs:
+%       metrics         - Estimation performance (Error, RMSE, NEES,
+%                           residuals) averaged over MC runs. 
+%                           Ouput convention:
+%                               metrics.rmse      [nFilters x nState x nEpochs]
+%                               metrics. ...       [nFilters x nState x nEpochs] 
 %
 % Dimension convention:
 %
@@ -18,17 +21,19 @@ function metrics = computeMetrics(mcEstimationResults, cfg)
 %   2 -> state
 %   3 -> epoch
 %   4 -> Monte Carlo run
-
+%--------------------------------------------------------------------------
 
 %% Input
 
-err = mcEstimationResults.estimationError;
-neesFullState = mcEstimationResults.neesFullState;
-neesPos = mcEstimationResults.neesPos;
-neesVel = mcEstimationResults.neesVel;
-residuals = mcEstimationResults.residuals;
+posEst = estimatesMC.posEst;
+velEst = estimatesMC.velEst;
+clkEst = estimatesMC.clkEst;
+err = metricsMC.estimationError;
+neesFullState = metricsMC.neesFullState;
+neesPos = metricsMC.neesPos;
+neesVel = metricsMC.neesVel;
+residuals = metricsMC.residuals;
 
-nCons = cfg.simulation.nCons;
 [idx, ~] = stateIndex(nCons);
 [nFilters, nState, nEpochs, nRuns] = size(err);
 nPos = numel(idx.pos);
@@ -41,9 +46,22 @@ metrics.nState   = nState;
 metrics.nEpochs  = nEpochs;
 metrics.nRuns    = nRuns;
 
-if cfg.metrics.computeRMSE
+if cfgMetrics.computeRMSE
 
-    %% RMSE versus time
+    %% Position, velocity and clk estimates
+    %
+    % For every:
+    %   - state
+    %   - epoch
+    %   - filter
+    %
+    % average over Monte Carlo runs (dimension 4).
+
+    metrics.posEst = mean(posEst, 4);
+    metrics.velEst = mean(velEst, 4);
+    metrics.clkEst = mean(clkEst, 4);
+
+    %% Error magnitude versus time
     %
     % For every:
     %   - state
@@ -90,6 +108,8 @@ if cfg.metrics.computeRMSE
     
     % Position error magnitude
     posErrNorm = sqrt(posErrSquared);
+
+    metrics.position.posErrNorm = squeeze(posErrNorm);
     
     % Percentiles across Monte Carlo runs
     metrics.position.p05 = ...
@@ -117,6 +137,8 @@ if cfg.metrics.computeRMSE
     
     % Position error magnitude
     velErrNorm = sqrt(velErrSquared);
+
+    metrics.position.velErrNorm = squeeze(velErrNorm);
     
     % Percentiles across Monte Carlo runs
     metrics.velocity.p05 = ...
@@ -132,7 +154,7 @@ if cfg.metrics.computeRMSE
     %   [nFilters x nEpochs]
 end
 
-if cfg.metrics.computeNEES
+if cfgMetrics.computeNEES
 
     %% Average NEES (ANEES) and Normalized ANEES (NANEES) across Monte Carlo runs
     %
@@ -172,7 +194,7 @@ if cfg.metrics.computeNEES
     
     %% 95% confidence bounds for average NEES
     
-    alpha = cfg.metrics.alpha;
+    alpha = cfgMetrics.alpha;
     
     % Full state
     metrics.nees.fullState.lowerBound = ...

@@ -1,16 +1,20 @@
 function saveFig(f, varargin)
-% SAVEFIG Saves figure.
+%--------------------------------------------------------------------------
+% saveFig:              Saves figure.
 %
-% REQUIRED INPUTS:
-%   f                 Figure handle
+%   Inputs:
+%       f               - Figure handle
 %
 % Name-value options:
-%   'filepath'            
-%   'filename'
-%   'printPlotProgress' true or false
-%   'keepFiguresOpen'   true or false
-%   'exportPDF'         true or false
-%   'BackgroundColor'   'none' if background transparent
+%   'filepath'          - File parth to save the figure        
+%   'filename'          - File name to save the figure
+%   'printPlotProgress' - true or false
+%   'keepFiguresOpen'   - true or false
+%   'exportPDF'         - true or false
+%   'saveSVG'           - true or false
+%   'BackgroundColor'   - 'none' if background transparent
+%
+%--------------------------------------------------------------------------
 
     parser = inputParser;
     parser.FunctionName = mfilename;
@@ -20,6 +24,7 @@ function saveFig(f, varargin)
     addParameter(parser, 'printPlotProgress', true, @(x) islogical(x));
     addParameter(parser, 'keepFiguresOpen', true, @(x) islogical(x));
     addParameter(parser, 'exportPDF', true, @(x) islogical(x));
+    addParameter(parser, 'saveSVG', true, @(x) islogical(x));
     parse(parser, varargin{:});
     opts = parser.Results;
 
@@ -31,12 +36,11 @@ function saveFig(f, varargin)
     path=fullfile(opts.filepath,opts.filename);
     try
         saveas(f,[path '.fig']);
-        saveas(f,[path '.svg']);
+        if opts.saveSVG,saveas(f,[path '.svg']);end
         if opts.exportPDF,exportgraphics(f,[path '.pdf'],'ContentType','vector','BackgroundColor','none');end
     catch ME
         warning('Figure export issue (%s): %s',opts.filename,ME.message);
         saveas(f,[path '.fig']);
-        saveas(f,[path '.svg']);
     end
     if ~opts.keepFiguresOpen
         close(f);

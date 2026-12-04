@@ -1,26 +1,25 @@
-
 function [elevation, azimuth] = satelliteAzimthElevation(svPos, userPos)
-% satelliteAzimthElevation -- Computes GNSS satellite azimuth and elevation.
+%--------------------------------------------------------------------------
+% satelliteAzimthElevation:         Computes GNSS satellite azimuth and elevation.
+%                                   Computes the azimuth and elevation angles of GNSS satellites
+%                                   relative to the receiver using ECEF coordinates (WGS84).
+%                                   Satellite line-of-sight vectors are transformed into the
+%                                   local East-North-Up (ENU) reference frame.
 %
-% DESCRIPTION:
-%   Computes the azimuth and elevation angles of GNSS satellites
-%   relative to the receiver using ECEF coordinates (WGS84).
-%   Satellite line-of-sight vectors are transformed into the
-%   local East-North-Up (ENU) reference frame.
+% Inputs:
+%   svPos                           - Nx3 satellite ECEF positions [m]
+%   userPos                         - 1x3 or 3x1 receiver ECEF position [m]
 %
-% INPUTS:
-%   svPos   : Nx3 satellite ECEF positions [m]
-%   userPos : 1x3 or 3x1 receiver ECEF position [m]
+% Outputs:
+%   az                              - Nx1 satellite azimuth angles [rad], [0,360)
+%   el                              - Nx1 satellite elevation angles [rad], [-90,90]
 %
-% OUTPUTS:
-%   az      : Nx1 satellite azimuth angles [rad], [0,360)
-%   el      : Nx1 satellite elevation angles [rad], [-90,90]
-%
-% NOTES:
-%   - Both positions must be expressed in ECEF coordinates.
-%   - Azimuth is measured clockwise from geographic north.
-%   - Elevation is positive above the local horizon.
-%   - No additional toolboxes required.
+% Notes:
+%                                   - Both positions must be expressed in ECEF coordinates.
+%                                   - Azimuth is measured clockwise from geographic north.
+%                                   - Elevation is positive above the local horizon.
+%                                   - No additional toolboxes required.
+%--------------------------------------------------------------------------
 
     %% 1. Input preparation
 

@@ -1,31 +1,55 @@
-function truth = generateTrajectory(cfg)
+function truth = generateTrajectory(nEpochs, nCons, dt, cfgTrajectory)
+%--------------------------------------------------------------------------
+% generateTrajectory:   Generates GroundTruth and reference state vector (position, velocity, clock offset(s))
+%                       from the simulation and trajectory configuration parameters and saves it into truth struct.
+%
+%   Inputs:
+%       nEpochs         - Selected number of epochs for the simulation [1 x 1] (double)
+%       nCons           - Selected number of GNSS constellations for the simulation [1 x 1] (double)
+%       dt              - Selected time step (in seconds) [1 x 1] (double)
+%       cfgTrajectory   - Configuration parameters for the trajectory [struct]
+%
+%   Outputs:
+%       truth           - Contains GroundTruth data and reference state vector (.truth) [struct]
+%                           position   - 3D position [nEpochs x 3]
+%                           velocity   - 3D velocity [nEpochs x 3] (if available)
+%                           clk        - Clock offsets for n GNSS constellations [nEpochs x nCons] (if available)
+%                           x          - Full state vector [nEpochs x nState]
+%--------------------------------------------------------------------------
 
 %% Initialize reference solution for ground truth generation
 
-dt = cfg.simulation.dt;
-nCons = cfg.simulation.nCons;
+[idx, nState] = stateIndex(nCons);
+nPos = numel(idx.pos);
+nVel = numel(idx.vel);
+nClk = numel(idx.clk);
 
-% Create variables for the state --> position, velocity, clock offsets (one per GNSS constellation)
-state_reference = nan( 6+nCons, cfg.simulation.nEpochs );  
-state_reference(:,1) = [    cfg.trajectory.initialPosition(:) + cfg.trajectory.initPosSigma*randn(3,1); ... % random initialization of the initial position
-                            cfg.trajectory.initialVelocity(:) + cfg.trajectory.initVelSigma*randn(3,1); ... % random initialization of the initial velocity
-                            cfg.trajectory.initClkSigma*randn(nCons,1) ];                                   % random initialization of the clock offset(s)
+% Create variables for the state --> receiver position, velocity, clock offsets (one per GNSS constellation)
+state = nan( nState, nEpochs );  
+state(:,1) = [    cfgTrajectory.initialPosition(:) + cfgTrajectory.initPosSigma*randn(3,1); ... % random initialization of the initial position
+                            cfgTrajectory.initialVelocity(:) + cfgTrajectory.initVelSigma*randn(3,1); ... % random initialization of the initial velocity
+                            cfgTrajectory.initClkSigma*randn(nClk,1) ];                                   % random initialization of the clock offset(s)
 
 
 
 %% Define motion model matrices
 
-switch cfg.trajectory.type
+switch cfgTrajectory.type
+
     case 'constant_velocity'
-        F = [eye(3), dt*eye(3), zeros(3,nCons);
-            zeros(3), eye(3), zeros(3,nCons);
-            zeros(nCons, 3), zeros(nCons, 3), eye(nCons)];
 
-        Fq = [0.5*dt^2*eye(3), zeros(3,nCons);                     
-            dt*eye(3), zeros(3, nCons);
-            zeros(nCons, 3), dt*eye(nCons)];
+        assert(nPos == nVel, ...
+            'Constant-velocity model requires nPos == nVel.');
 
-        Qw = blkdiag( diag(cfg.trajectory.velocitySigma(:).^2), cfg.trajectory.clkSigma^2*eye(nCons));
+        F = [eye(nPos),          dt*eye(nPos,nVel), zeros(nPos,nClk);
+             zeros(nVel,nPos),   eye(nVel),         zeros(nVel,nClk);
+             zeros(nClk,nPos),   zeros(nClk,nVel),  eye(nClk)];
+
+        Fq = [0.5*dt^2*eye(nPos,nVel), zeros(nPos,nClk);
+              dt*eye(nVel),            zeros(nVel,nClk);
+              zeros(nClk,nVel),        dt*eye(nClk)];
+
+        Qw = blkdiag( diag(cfgTrajectory.accSigma(:).^2), cfgTrajectory.clkSigma^2*eye(nClk));
 
         Lw = chol(Qw,'lower');
 
@@ -35,15 +59,15 @@ switch cfg.trajectory.type
 end
 
 %% Time recursion
-for t = 2:cfg.simulation.nEpochs
-    state_reference(:,t) = F*state_reference(:,t-1) + Fq*Lw*randn(3+nCons,1); % Reference solution
+for t = 2:nEpochs
+    state(:,t) = F*state(:,t-1) + Fq*Lw*randn(nVel+nClk,1); % Reference solution
 
 end
 
 %% Store ground truth 
-truth.position = state_reference(1:3,:);
-truth.velocity = state_reference(4:6,:);
-truth.clk = state_reference(7:end,:);
-truth.x        = state_reference;
+truth.position  = state(idx.pos,:).';
+truth.velocity  = state(idx.vel,:).';
+truth.clk       = state(idx.clk,:).';
+truth.x         = state.';
 
 end

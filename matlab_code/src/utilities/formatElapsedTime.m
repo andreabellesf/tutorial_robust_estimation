@@ -1,5 +1,5 @@
 function text = formatElapsedTime(seconds)
-%FORMATELAPSEDTIME Convert seconds to HH:MM:SS format.
+% formatElapsedTime: Convert seconds to HH:MM:SS format.
 
     if ~isfinite(seconds) || seconds < 0
         text = '--:--:--';

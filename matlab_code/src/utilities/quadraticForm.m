@@ -1,5 +1,16 @@
 function q = quadraticForm(e,P)
-% Stable e' inv(P) e with mild regularization if needed.
+%--------------------------------------------------------------------------
+% quadraticForm:         Compute a quadratic form using Cholesky factorization. 
+%
+%   Inputs:
+%       e               - Error vector                 [nState x 1]
+%       P               - Estimation error covariance  [nState x nState]
+%
+%   Outputs:
+%       q               - Quadratic form e'*inv(P)*e    [scalar]
+%
+%--------------------------------------------------------------------------
+
     P = 0.5*(P+P.');
     [L,p] = chol(P,'lower');
 

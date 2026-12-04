@@ -1,81 +1,102 @@
-function filter = runEKF(trial, scenario, cfg)
-% Conventional EKF using GNSS pseudorange observations
+function filter = runEKF(scenario, sample, cfgFilters)
+%--------------------------------------------------------------------------
+% runEKF:           Runs a conventional EKF using GNSS code pseudorange observations 
+%                   (serving as non-robust benchmark) and stores navigation solution 
+%                   and estimation results. 
+%
+%   Inputs:
+%       scenario        - Contains time vector (.time), GroundTruth data and reference state 
+%                           vector (.truth), GNSS data (.gnss) [struct]
+%       sample          - Individual Monte Carlo realizations (GNSS measurements, 
+%                           noise, outliers, satellite visibility)
+%       cfgFilters      - Configuration parameters for the navigation filters [struct]
+%                           noise model and contaimnated one (outliers profile) [struct]
+%
+%   Outputs:
+%       filter       - Contains all filter estimation outputs (position, velocity, 
+%                           clock offset, state covariance, innovations,
+%                           weights...) as well as estimation performance metrics 
+%                           (error, RMSE, NEES, residuals)  [struct]
+%
+%--------------------------------------------------------------------------
 
-n = cfg.filters.nEpochs;
-nCons = cfg.filters.nCons;
+%% Initialization
+
+% Simulation and state dimensions
+nEpochs   = cfgFilters.nEpochs;
+nCons     = cfgFilters.nCons;
+stdObs = cfgFilters.stdObs;
 nSatTotal = size(scenario.gnss.truePseudorange, 2);
 
-%% Check dimensions
-if ~isequal(size(trial.gnss.pseudorange, 1), n)
-    error('pseudorange must be an nEpochs x nSatTotal matrix.');
-end
+% Validate GNSS measurement dimensions
+expectedSize = [nEpochs, nSatTotal];
 
-if ~isequal(size(trial.gnss.satPosX, 1), n) && ...
-        ~isequal(size(trial.gnss.satPosY, 1), n) && ...
-        ~isequal(size(trial.gnss.satPosZ, 1), n) 
-    error('satellitePosition must be an nEpochs x nSatTotal matrix.');
-end
+assert(isequal(size(sample.gnss.pseudorange), expectedSize), 'Pseudorange must be an nEpochs x nSatTotal matrix.');
 
-%% State indexing and variable initialization
-[idx, nx] = stateIndex(nCons);
+assert(isequal(size(sample.gnss.satPosX), expectedSize) && ...
+       isequal(size(sample.gnss.satPosY), expectedSize) && ...
+       isequal(size(sample.gnss.satPosZ), expectedSize), ...
+    'Satellite positions must be nEpochs x nSatTotal matrices.');
 
-x = zeros(nx, 1);
-P = zeros(nx);
+% State indexing and dimensions
+[idx, nState] = stateIndex(cfgFilters.nCons);
 
-filter.xEst = zeros(nx,n);
-filter.P = cell(1,n);
-filter.idx = idx;
-filter.residuals = nan(nSatTotal,n);
-errorEst = zeros(nx,n);
-errorEstPos = zeros(3,n);
-errorEstVel = zeros(3,n);
-neesFullState = zeros(1,n);
-neesPos = zeros(1,n);
-neesVel = zeros(1,n);
+% Preallocate filter outputs
+filter.xEst      = nan(nState, nEpochs);
+filter.P         = cell(1, nEpochs);
+filter.idx       = idx;
+filter.residuals = nan(nSatTotal, nEpochs);
 
-%% Initialization state
-% Initial mean of the state
-x(idx.pos) = cfg.filters.initialPosition;
-x(idx.vel) = cfg.filters.initialVelocity;
-x(idx.clk) = zeros(nCons,1);
+% Preallocate estimation errors
+errorEst    = nan(nState, nEpochs);
+errorEstPos = nan(numel(idx.pos), nEpochs);
+errorEstVel = nan(numel(idx.vel), nEpochs);
 
-% Initial covariance matrix
-P(idx.pos,idx.pos) = cfg.filters.initPosSigma^2 * eye(3);
-P(idx.vel,idx.vel) = cfg.filters.initVelSigma^2 * eye(3);
-P(idx.clk,idx.clk) = cfg.filters.initClkSigma^2 * eye(nCons);
+% Preallocate estimation consistency metrics
+neesFullState = nan(1, nEpochs);
+neesPos       = nan(1, nEpochs);
+neesVel       = nan(1, nEpochs);
 
+% Initialize state estimate and covariance
+[x, P] = initializeState(cfgFilters);
 
 %% Dynamic model
-[F, Q] = dynamicModel(nCons, cfg.filters.trajectory.type, ...
-    cfg.simulation.dt, cfg.filters.velSigma, cfg.filters.clkSigma);
+
+[F, Q] = dynamicModel(nCons, cfgFilters.trajectory.type, cfgFilters.dt, cfgFilters.accSigma, cfgFilters.clkSigma);
 
 %% Time loop
-for k = 1:n
+
+for k = 1:nEpochs
 
     %% Select valid satellite positions and GNSS measurement for current epoch k
 
-    pseudorangeEpoch  = trial.gnss.pseudorange(k,:);
-    satPosEpoch = [trial.gnss.satPosX(k,:); trial.gnss.satPosY(k,:); trial.gnss.satPosZ(k,:)];
+    % Extract GNSS measurements and satellite positions at current epoch
+    pseudorangeEpoch = sample.gnss.pseudorange(k,:);
+    satPosEpoch = [ sample.gnss.satPosX(k,:); sample.gnss.satPosY(k,:); sample.gnss.satPosZ(k,:)];
 
-
+    % Identify valid satellite observations
     [idxValidSat,~,nObsEpoch] = makeSvIndexEpoch(satPosEpoch, pseudorangeEpoch);
 
-    idSatEpoch = trial.gnss.satId(k, idxValidSat);
+    % Construct constellation-specific clock mapping matrix (GPS and Galileo)
+    idSatEpoch = sample.gnss.satId(k, idxValidSat);
     clockMatrix = false(nObsEpoch, nCons);
     clockMatrix(:,1) = startsWith(idSatEpoch, 'G');
     clockMatrix(:,2) = startsWith(idSatEpoch, 'E');
+
+    % Extract valid satellite positions and form measurement vector
     satPos = satPosEpoch(:,idxValidSat).';
     pseudorange = pseudorangeEpoch(idxValidSat).';
-
     y = pseudorange(:);
 
     %% Init using SPP solution
+    
     if k == 1
         % Get SPP for cross-checking
-        [posSPP, clkSPP, residuals, ~, ~, ~] = MultiGNSS_Snapshot( y, satPos, 'clkMatrix', clockMatrix);
+        [posSPP, clkSPP, ~, ~, ~, ~] = MultiGNSS_Snapshot( y, satPos, 'nCons', nCons, 'clkMatrix', clockMatrix);
         x(idx.pos) = posSPP;
         x(idx.clk) = clkSPP;
     end
+
 
     %% Prediction step
 
@@ -83,14 +104,13 @@ for k = 1:n
 
     %% Update step
 
-    [xEst,PEst,residuals] = updateEKF(xPred, PPred, y, satPos, nObsEpoch, clockMatrix, nCons, cfg.noisemodel.std);
+    [xEst,PEst,residuals] = updateEKF(xPred, PPred, y, satPos, nObsEpoch, clockMatrix, nCons, stdObs);
 
     %% Compute errors and NEES
 
-    [errorEst(:, k), errorEstPos(:, k), errorEstVel(:, k)] = computeEstimationErrors( xEst, scenario.truth.x(:, k), idx);
+    [errorEst(:, k), errorEstPos(:, k), errorEstVel(:, k)] = computeEstimationErrors( xEst, scenario.truth.x(k, :).', idx);
 
     [neesFullState(:, k), neesPos(:, k), neesVel(:, k)] = computeNees( errorEst(:, k), PEst, idx);
-
 
     %% Store estimated state
 

@@ -1,64 +1,112 @@
-function [mcEstimationFilters, mcEstimationResults, mcData, outliersLog] = runMonteCarlo(scenario, cfg)
+function [estimates, metrics, results, samples] = runMonteCarlo(scenario, cfgMontecarlo, cfgFilters, cfgNoise)
+%--------------------------------------------------------------------------
+% runMonteCarlo:    Runs Monte-Carlo simulations and stores navigation
+%                   solution and estimation results from all navigation filters
+%                   enabled for each MC run. 
+%
+%   Inputs:
+%       scenario        - Contains time vector (.time), GroundTruth data and reference state 
+%                           vector (.truth), GNSS data (.gnss) [struct]
+%       cfgMontecarlo   - Configuration parameters for the Monte-Carlo simulation [struct]
+%       cfgFilters      - Configuration parameters for the navigation filters [struct]
+%       cfgNoise        - Contains configuration parameters for the nominal
+%                           noise model and contaimnated one (outliers profile) [struct]
+%
+%   Outputs:
+%       estimates       - Filter estimation outputs (Position, velocity, 
+%                           clock offset) for all MC runs [struct]
+%       metrics         - Estimation performance (Error, RMSE, NEES,
+%                           residuals) for all MC runs [struct]
+%       results         - All filter estimation outputs (Position, velocity, 
+%                           clock offset, state covariance, innovations,
+%                           weights...) for all MC runs, cell array [1 x nRuns]
+%       samples         - Individual Monte Carlo realizations (GNSS measurements, 
+%                           noise, outliers, satellite visibility) for all MC runs, cell array [1 x nRuns]
+%
+%--------------------------------------------------------------------------
 
-nRuns = cfg.monteCarlo.numRuns;
-nFilters = numel(cfg.filters.enabled);
-nEpochs = cfg.filters.nEpochs;
-nSatTotal = size(scenario.gnss.truePseudorange, 2); 
-nCons = cfg.filters.nCons;
+%% Initialization
+
+% Simulation and state dimensions
+nRuns     = cfgMontecarlo.numRuns;
+nFilters  = numel(cfgFilters.enabled);
+nEpochs   = cfgFilters.nEpochs;
+nSatTotal = size(scenario.gnss.truePseudorange, 2);
+nCons     = cfgFilters.nCons;
 [~, nState] = stateIndex(nCons);
-outliersLog = [];
 
-mcEstimationResults = struct();
-mcEstimationFilters = cell(1, nRuns);
-mcData = cell(1, nRuns);
+% Initialize data containers
+metrics   = struct();
+estimates = struct();
+samples   = cell(1, nRuns);
+results   = cell(1, nRuns);
 
-mcEstimationResults.estimationError = nan(nFilters, nState, nEpochs, nRuns);
-mcEstimationResults.neesFullSate = nan(nFilters, nEpochs, nRuns);
-mcEstimationResults.neesPos = nan(nFilters, nEpochs, nRuns);
-mcEstimationResults.neesVel = nan(nFilters, nEpochs, nRuns);
-mcEstimationResults.residuals = nan(nFilters, nSatTotal, nEpochs, nRuns);
+% Preallocate run-specific estimation metrics
+% Dimension order: [filter x component (if applicable) x epoch x run]
+metrics.estimationError     = nan(nFilters, nState, nEpochs, nRuns);
+metrics.neesFullState       = nan(nFilters, nEpochs, nRuns);
+metrics.neesPos             = nan(nFilters, nEpochs, nRuns);
+metrics.neesVel             = nan(nFilters, nEpochs, nRuns);
+metrics.residuals           = nan(nFilters, nSatTotal, nEpochs, nRuns);
 
-
+% Preallocate Monte Carlo execution times
 mcElapsed = zeros(nRuns,1);
+
+%% Run Monte-Carlo simulation
+
 totalTimer = tic;
 
 for iRun = 1:nRuns
     mcTimer = tic;
 
     % Reproducible seed for this realization
-    rng(cfg.monteCarlo.baseSeed + iRun);
+    rng(cfgMontecarlo.baseSeed + iRun);
 
     %% Inject outliers / faults into GNSS measurements
     
     % Generate realization-specific measurements
-    trial = generateNoise( scenario, cfg.simulation.dt, ...
-     cfg.simulation.nEpochs, cfg.noisemodel.std, cfg.noisemodel.outliers, cfg.noisemodel.enabled);
+    sample = generateNoise( scenario, nEpochs, cfgNoise);
+
+    %% Generate common filter initialization
+    
+    cfgFiltersRun = initializeFilters(scenario, cfgFilters);
 
     %% Run all enabled filters
-    [estimationFilters, estimationResults] = runFilters( trial, scenario, cfg);
+    
+    [estimatesFilters, metricsFilters, resultsFilters] = runFilters(scenario, sample, cfgFiltersRun);
 
     %% Monte-Carlo timing parameters
    
     % Elapsed time for this Monte-Carlo realization
     mcElapsed(iRun) = toc(mcTimer);
 
-    if cfg.monteCarlo.showProgress
+    if cfgMontecarlo.showProgress
         fprintf('Monte Carlo run %d / %d | elapsed: %.3f s\n', iRun, nRuns, mcElapsed(iRun));
     end
 
-    %% Rearrange variables
-    mcEstimationResults.estimationError(:, :, :, iRun) = estimationResults.estimationError;
-    mcEstimationResults.neesFullState(:, :, iRun) = estimationResults.neesFullState;
-    mcEstimationResults.neesPos(:, :, iRun) = estimationResults.neesPos;
-    mcEstimationResults.neesVel(:, :, iRun) = estimationResults.neesVel;
-    mcEstimationResults.residuals(:, :, :, iRun) = estimationResults.residuals;  
+    %% Store Monte Carlo run outputs
 
-    mcEstimationFilters{iRun} = estimationFilters;
+    % Navigation solution estimates
+    estimates.posEst(:, :, :, iRun) = estimatesFilters.posEst;
+    estimates.velEst(:, :, :, iRun) = estimatesFilters.velEst;
+    estimates.clkEst(:, :, :, iRun) = estimatesFilters.clkEst;
 
-    mcData{iRun} = trial;
+    % Estimation performance metrics
+    metrics.estimationError(:, :, :, iRun) = metricsFilters.estimationError;
+    metrics.neesFullState(:, :, iRun)      = metricsFilters.neesFullState;
+    metrics.neesPos(:, :, iRun)            = metricsFilters.neesPos;
+    metrics.neesVel(:, :, iRun)            = metricsFilters.neesVel;
+    metrics.residuals(:, :, :, iRun)       = metricsFilters.residuals;
 
+    % Filter-specific results
+    results{iRun} = resultsFilters;
+
+    % GNSS measurement realization
+    samples{iRun} = sample;
     
 end
+
+%% Summary Monte-Carlo simulation
 
 % Elapsed time for the complete Monte-Carlo simulation
 totalElapsed = toc(totalTimer);

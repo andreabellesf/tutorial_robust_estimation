@@ -14,30 +14,29 @@
 %
 %--------------------------------------------------------------------------
 % Date : 09-December-2026
-% Author : Daniel MEDINA (daniel.ariasmedina@dlr.de)
-%          Andrea BELLES FERRERES (andrea.bellesferreres@dlr.de)
-%          Helena CALATRAVA (calatrava.h@northeastern.edu)
-%          Paul CHAUCHAT (paul.chauchat@lis-lab.fr)
-%          Pau CLOSAS (closas@ece.neu.edu)
-%          Jordi VILA-VALLS (Jordi.VILA-VALLS@isae-supaero.fr) 
+% Author : Andrea BELLÉS (andrea.bellesferreres@dlr.de)         [1,2]
+%          Helena CALATRAVA (calatrava.h@northeastern.edu)      [3]
+%          Paul CHAUCHAT (paul.chauchat@lis-lab.fr)             [4]
+%          Jordi VILA-VALLS (Jordi.VILA-VALLS@isae-supaero.fr)  [5]
+%          Pau CLOSAS (closas@ece.neu.edu)                      [3]
+%          Daniel MEDINA (daniel.ariasmedina@dlr.de)            [1]
 %
-% Institute of Communications and Navigation, German Aerospace Center 
-% (DLR), Neustrelitz, Germany
-% Northeastern University, Boston, USA
-% Aix-Marseille University, Marseille, France
-% ISAE-SUPAERO, University of Toulouse, Toulouse, France
+% [1]   Institute of Communications and Navigation, German Aerospace Center 
+%       (DLR), Neustrelitz, Germany
+% [2]   Universitat Autònoma de Barcelona (UAB), Barcelona, Spain
+% [3]   Northeastern University, Boston, USA
+% [4]   Aix-Marseille University, Marseille, France
+% [5]   ISAE-SUPAERO, University of Toulouse, Toulouse, France
 %--------------------------------------------------------------------------
 %
 %**************************************************************************
 
 clear all; close all; clc;
 
-%% Load files and functions in subdir
-
+%%% Load files and functions in subdir
 myFolder = fileparts(which(mfilename)); % Determine where your m-file's folder is.
 addpath(genpath(myFolder)); % Add that folder plus all subfolders to the path.
 
-%%
 fprintf('\n***********************************************************************\n');
 fprintf('\n***** Welcome to the Tutorial on Robust Estimation for Navigation *****\n');
 fprintf('\n***********************************************************************\n');
@@ -49,30 +48,45 @@ fprintf('\n--------------------------------------\n');
 
 fprintf('\nSetting up cofiguration...\n');
 
-% cfg = real_data_scenario_config();
+%%%% HERE COMMENT ADD OR UNCOMMENT CONFIG FILE OF CHOICE TO BE TESTED %%%%%
+% cfg = real_data_scenario_1_config(); 
+cfg = real_data_scenario_2_config(); 
 % cfg = synth_data_nominal_scenario_config();
 % cfg = synth_data_outliers_test_1_scenario_config();
-cfg = synth_data_outliers_test_2_scenario_config();
+% cfg = synth_data_outliers_test_2_scenario_config();
 % cfg = synth_data_outliers_test_3_scenario_config();
 
-rng(cfg.simulation.randomSeed);
+rng(cfg.scenario.randomSeed);
 
 if ~exist(cfg.paths.results,'dir'), mkdir(cfg.paths.results); end
 if ~exist(cfg.paths.figures,'dir'), mkdir(cfg.paths.figures); end
 
 %% 2. Load real scenario or generate reference scenario
 
-if cfg.simulation.enableRealData
+if cfg.scenario.enableRealData                % uses real data .mat files
 
     fprintf('Loading real scenario...\n');
     
-    scenario = loadScenario(cfg);
+    % Loads scenario from .mat files
+    scenario = loadScenario(cfg.scenario, cfg.data);
 
-else
+else                                            % generates random scenario
+    
     fprintf('Generating synthetic scenario...\n');
     
-    scenario = generateScenario(cfg);
+    % Generate scenario according to configation
+    scenario = generateScenario(cfg.scenario, cfg.data, cfg.trajectory);
+
+    % Generate one sample GNSS realization-specific measurement
+    rng(cfg.scenario.randomSeed);
     
+    sample = generateNoise( scenario, cfg.scenario.nEpochs, cfg.noisemodel);
+
+    % Plot generated scenario
+    if cfg.plot.scenario
+        plotScenario(scenario, sample, cfg.scenario.nEpochs, cfg.scenario.enableRealData);
+    end
+
 end
 
 % "scenario" should contain:
@@ -80,59 +94,44 @@ end
 %   scenario.truth.position
 %   scenario.truth.velocity
 %   scenario.truth.x
-%   scenario.gnss.truePseudorange
-%   scenario.gnss.satellitePosition (ENU)
-%   scenario.gnss.nSatellites
+%   scenario.gnss.truePseudorange 
+%   scenario.gnss.satPosX 
+%   scenario.gnss.satPosY 
+%   scenario.gnss.satPosZ 
+%   scenario.gnss.nSat 
+%   scenario.gnss.satId 
 
-%% 2. Generate one example GNSS realization
-
-rng(cfg.simulation.randomSeed);
-
-% example = generateNoise( scenario, ...
-%     cfg.simulation.nEpochs, cfg.noisemodel.std, cfg.noisemodel.outliers);
-
-%% 3. Plot generated scenario
-
-% if cfg.plot.scenario
-%     plotScenario(scenario, example, cfg);
-% end
-% 
-% %%% Verify scenario
-% if cfg.plot.verifyScenario
-%     verifyScenario(scenario, cfg);
-% end
-
-%% 4. Run Monte Carlo simulation
+%% 3. Run Monte Carlo simulation
 
 fprintf('Running Monte Carlo simulation...\n');
 
-[mcFilterResults, mcEstimationResults, mcData, outliersLog] = runMonteCarlo(scenario, cfg);
+[estimatesMC, metricsMC, resultsMC, samplesMC] = runMonteCarlo(scenario, cfg.montecarlo, cfg.filters, cfg.noisemodel);
 
-
-%% 5. Compute performance metrics
+%% 4. Compute performance metrics
 
 fprintf('Computing performance metrics...\n');
 
-metrics = computeMetrics(mcEstimationResults, cfg);
+metrics = computeMetrics(estimatesMC, metricsMC, cfg.scenario.nCons, cfg.metrics);
 
-
-%% 6. Plot Montecarlo results and performance metrics
+%% 5. Plot and save Montecarlo results and performance metrics
 
 if cfg.plot.metrics
     plotMetrics(scenario, metrics, cfg);
+
+    if ~cfg.scenario.enableRealData
+        plotGmmDiagnostics(scenario, estimatesMC, resultsMC, samplesMC, cfg);
+    end
 end
 
-%% 7. Save results and figures
+if cfg.save.results
+    filename = ['Results' '_' cfg.scenario.name '_' cfg.data.name];
+    save(fullfile(cfg.paths.results, filename));
+end
 
-%% 8. Summary
+%% Summary
 
 fprintf('\nSimulation complete.\n');
 fprintf('Output directory: %s\n',cfg.paths.figures);
-% disp(metrics.summary);
 fprintf('------------------------------------------------------------\n');
-
-
-
-
 
 
