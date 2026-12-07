@@ -344,6 +344,20 @@ cfg.filters.names = { ...
 
 The filter identifiers and display names must have the same number of elements and follow the same ordering. The corresponding filter identifiers must be supported by the filter execution function.
 
+All filters are run by a single function, `runKF.m`, which implements the common time loop (satellite selection, SPP initialization, prediction, estimation errors and NEES). Only the measurement update depends on the filter identifier:
+
+| Identifier | Update function |
+|---|---|
+| `EKF` | `updateEKF` |
+| `Huber` (and the other robust losses) | `updateRKF` |
+| `CEKF` | `updateCEKF` (snapshot RANSAC + EKF update with the inliers) |
+| `VBKF` | `updateVBKF` |
+| `GMM` | `updateGMM` |
+| `GMMEM` | `updateGMMEM` (GMM update + online EM step; initial state from `initGMMEM`) |
+| `StudentT` | `updateStudentT` |
+
+A new filter is added by writing its update function and adding the corresponding `case` in `runKF.m`.
+
 Common filter parameters include:
 
 - Assumed dynamic model.
