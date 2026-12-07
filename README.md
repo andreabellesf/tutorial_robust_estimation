@@ -62,11 +62,13 @@ flowchart TD
     E --> F4[VB-EKF]
     E --> F5[GMMM-EKF]
     E --> F6[GMMM-EM-EKF]
+    E --> F7[Student-t KF]
     F1 --> G[Performance assessment]
     F2 --> G
     F3 --> G
     F4 --> G
     F5 --> G
+    F7 --> G
     G --> H1[3D position Error/RMSE]
     G --> H2[Position consistency]
     G --> H3[Full-state consistency]
@@ -308,6 +310,7 @@ The available navigation filters are:
 | `VBKF` | V-EKF | Variational Bayesian-based EKF (V-EKF) |
 | `GMM` | GMM-EKF | Gaussian mixture model EKF (GMM-EKF) |
 | `GMMEM` | GMM-EM-EKF | Adaptive Gaussian mixture model extended Kalman filter (parameter estimation via EM) (GMM-EM-EKF) |
+| `StudentT` | Student-t KF | Student-t noise Kalman filter solved with variational Bayes (Student-t KF) |
 
 The robust filter configuration includes the following loss functions:
 
@@ -326,7 +329,8 @@ cfg.filters.enabled = { ...
     'CEKF', ...
     'VBKF', ...
     'GMM', ...
-    'GMMEM'};
+    'GMMEM', ...
+    'StudentT'};
 
 cfg.filters.names = { ...
     'EKF', ...
@@ -334,7 +338,8 @@ cfg.filters.names = { ...
     'C-EKF', ...
     'V-EKF', ...
     'GMM-EKF', ...
-    'GMM-EM-EKF'};
+    'GMM-EM-EKF', ...
+    'Student-t KF'};
 ```
 
 The filter identifiers and display names must have the same number of elements and follow the same ordering. The corresponding filter identifiers must be supported by the filter execution function.
@@ -355,6 +360,7 @@ Algorithm-specific tuning parameters are organized into dedicated substructures.
 | `cfg.filters.vbkf` | Variational inference, convergence, inlier classification, and Beta prior parameters. |
 | `cfg.filters.gmm` | Fixed two-component Gaussian mixture parameters. |
 | `cfg.filters.gmmem` | Initial mixture parameters, online EM adaptation, and regularization constraints. |
+| `cfg.filters.studentt` | Degrees of freedom, scale, and variational Bayes iteration parameters. |
 
 #### True and Assumed Models
 
@@ -619,6 +625,7 @@ The synthetic branch provides known state truth and controlled measurement error
 | Conventional EKF | Gaussian filtering | Nominal covariance-based measurement weighting |
 | Huber M-EKF | M-estimation | Residual-dependent downweighting using Huber loss |
 | GMM / heavy-tailed EKF | Non-Gaussian modeling | Measurement update based on a Gaussian mixture or heavy-tailed noise model |
+| Student-t KF | Heavy-tailed modeling (variational Bayes) | Per-satellite weights that inflate the noise variance of large residuals |
 | RANSAC-EKF | Consensus | Identification of a consistent subset of observations |
 | Probabilistic outlier detection EKF | Probabilistic inference | Measurement reliability assessment using outlier probabilities |
 
