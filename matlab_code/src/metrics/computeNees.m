@@ -19,6 +19,6 @@ nees = quadraticForm(error,P);
 
 % Compute position- and velocity- only NEES
 neesPos = quadraticForm(error(idx.pos),P(idx.pos,idx.pos));
-neesVel = quadraticForm(error(idx.pos),P(idx.vel,idx.vel));
+neesVel = quadraticForm(error(idx.vel),P(idx.vel,idx.vel));
 
 end
