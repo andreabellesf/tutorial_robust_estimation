@@ -22,7 +22,7 @@ function [x, P, residuals, wOut, W] = updateGMM(xPred, PPred, y, satPos, nObs, c
 %       P                   - Updated state covariance    [nState x nState]
 %       wOut                - Posterior outlier probability per satellite
 %       W                   - Component probabilities of each satellite, only
-%                               used by GMM-EM (runGMMKF) to learn the parameters
+%                               used by GMM-EM (updateGMMEM) to learn the parameters
 %
 %--------------------------------------------------------------------------
 
@@ -46,7 +46,7 @@ residuals = y - hxPred;
 wOut = zeros(nObs, 1);
 K = numel(piK);
 W = zeros(nObs, K);        % component probabilities of each satellite, only
-% used by GMM-EM (runGMMKF) to learn the parameters
+% used by GMM-EM (updateGMMEM) to learn the parameters
 
 for i = 1:nObs
 

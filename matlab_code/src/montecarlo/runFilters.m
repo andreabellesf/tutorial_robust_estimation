@@ -55,55 +55,10 @@ for m = 1:nFilters
 
     filtername = cfgFilters.enabled{m};
 
-    switch filtername
+    % Run the filter: common time loop, filter-specific update (see runKF.m)
+    fprintf('\nRunning %s...\n', cfgFilters.names{m});
 
-        case 'EKF'
-
-            fprintf('\nRunning EKF...\n');
-
-            results.(filtername) = runEKF( scenario, sample, cfgFilters);
-
-        case 'Huber'
-
-            fprintf('\nRunning R-KF (Huber)...\n');
-
-            results.(filtername) = runRKF( scenario, sample, cfgFilters, filtername);
-
-        case 'CEKF'
-
-            fprintf('\nRunning Consensus-EKF...\n');
-
-            results.(filtername) = runConsensusEKF( scenario, sample, cfgFilters);
-
-        case 'VBKF'
-
-            fprintf('\nRunning VB-EKF...\n');
-
-            results.(filtername) = runVBKF( scenario, sample, cfgFilters);
-
-        case 'GMM'
-
-            fprintf('\nRunning GMM-EKF...\n');
-
-            results.(filtername) = runGMMKF( scenario, sample, cfgFilters, false);
-
-        case 'GMMEM'
-
-            fprintf('\nRunning GMM-EM-EKF...\n');
-
-            results.(filtername) = runGMMKF( scenario, sample, cfgFilters, true);
-
-        case 'StudentT'
-
-            fprintf('\nRunning Student-t KF...\n');
-
-            results.(filtername) = runStudentTKF( scenario, sample, cfgFilters);
-
-        otherwise
-
-            error('Unknown filter: %s', filtername);
-
-    end
+    results.(filtername) = runKF( scenario, sample, cfgFilters, filtername);
 
     %% Store filter outputs
 
