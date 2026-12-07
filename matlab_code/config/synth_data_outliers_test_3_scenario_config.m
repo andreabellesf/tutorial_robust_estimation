@@ -234,6 +234,7 @@ cfg.noisemodel.outliers.dof = 5;
 %   'VBKF'  : Variational Bayesian Kalman filter
 %   'GMM'   : Gaussian mixture model Kalman filter
 %   'GMMEM' : Adaptive Gaussian mixture model Kalman filter (parameter estimation using EM)
+%   'StudentT' : Student-t Kalman filter (variational Bayes)
 %
 % Available robust loss functions:
 %   'Huber', 'Tukey', 'Cauchy', 'GemanMcClure', 'Welsch'
@@ -244,7 +245,8 @@ cfg.filters.enabled = { ...
     'CEKF', ...
     'VBKF', ...
     'GMM', ...
-    'GMMEM'};
+    'GMMEM', ...
+    'StudentT'};
 
 % Filter display names used in figures and performance summaries
 % Must follow the same order as cfg.filters.enabled.
@@ -254,7 +256,8 @@ cfg.filters.names = { ...
     'C-EKF', ...
     'V-EKF', ...
     'GMM-EKF', ...
-    'GMM-EM-EKF'};
+    'GMM-EM-EKF', ...
+    'Student-t KF'};
 
 
 %% Common navigation filter configuration
@@ -442,6 +445,24 @@ cfg.filters.gmmem.piMin = 0.01;
 % Minimum outlier-to-nominal variance ratio
 % Range: >= 1
 cfg.filters.gmmem.varMinFactor = 4;
+
+
+%% Student-t Kalman filter (Student-t KF)
+
+% Student-t measurement noise solved with variational Bayes: each satellite
+% gets a weight E[lambda_i] that scales its noise variance (sigma^2/E[lambda_i])
+
+% Degrees of freedom (heavy tails; nu -> inf gives the EKF)
+cfg.filters.studentt.nu = 4;
+
+% Scale of the Student-t [m] (nominal measurement STD)
+cfg.filters.studentt.sigma = cfg.filters.stdObs;
+
+% Maximum number of VB iterations per epoch
+cfg.filters.studentt.maxIter = 10;
+
+% Stop the VB iterations when the weights change less than this
+cfg.filters.studentt.weightTol = 1e-4;
 
 
 %% Performance evaluation
