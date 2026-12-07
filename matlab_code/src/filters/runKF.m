@@ -1,33 +1,7 @@
 function filter = runKF(scenario, sample, cfgFilters, filterName)
 %--------------------------------------------------------------------------
-% runKF:            Runs one navigation filter using GNSS code pseudorange
-%                   observations and stores navigation solution and
-%                   estimation results. All filters share the same time loop
-%                   (satellite selection, SPP initialization, prediction,
-%                   errors and NEES); only the measurement update changes:
-%
-%                   'EKF'      : updateEKF       (Gaussian noise)
-%                   'Huber', 'Tukey', 'Cauchy', 'GemanMcClure', 'Welsch'
-%                              : updateRKF       (robust M-estimation)
-%                   'CEKF'     : updateCEKF      (RANSAC inliers + EKF)
-%                   'VBKF'     : updateVBKF      (variational Bayes, Beta prior)
-%                   'GMM'      : updateGMM       (fixed Gaussian mixture)
-%                   'GMMEM'    : updateGMMEM     (Gaussian mixture learned online with EM)
-%                   'StudentT' : updateStudentT  (Student-t noise, variational Bayes)
-%
-%   Inputs:
-%       scenario        - Contains time vector (.time), GroundTruth data and reference state
-%                           vector (.truth), GNSS data (.gnss) [struct]
-%       sample          - Individual Monte Carlo realizations (GNSS measurements,
-%                           noise, outliers, satellite visibility)
-%       cfgFilters      - Configuration parameters for the navigation filters [struct]
-%       filterName      - Filter identifier (see list above) [char]
-%
-%   Outputs:
-%       filter          - Contains all filter estimation outputs (position, velocity,
-%                           clock offset, state covariance, innovations,
-%                           weights...) as well as estimation performance metrics
-%                           (error, RMSE, NEES, residuals)  [struct]
+% runKF:            Runs one navigation filter: common time loop, with the
+%                   measurement update selected by filterName.
 %
 %--------------------------------------------------------------------------
 
