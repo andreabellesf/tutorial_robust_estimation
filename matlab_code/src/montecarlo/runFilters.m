@@ -93,6 +93,12 @@ for m = 1:nFilters
 
             results.(filtername) = runGMMKF( scenario, sample, cfgFilters, true);
 
+        case 'StudentT'
+
+            fprintf('\nRunning Student-t KF...\n');
+
+            results.(filtername) = runStudentTKF( scenario, sample, cfgFilters);
+
         otherwise
 
             error('Unknown filter: %s', filtername);
