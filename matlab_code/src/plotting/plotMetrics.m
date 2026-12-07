@@ -223,6 +223,13 @@ end
 yline(metrics.nees.position.naneesExpected,'k-','Expected NEES = 1', ...
     'LineWidth',2,'HandleVisibility','off');
 
+% 1-alpha confidence bounds (chi-square), normalized by the number of position states
+yline(metrics.nees.position.lowerBound / metrics.nees.position.aneesExpected, 'k--', ...
+    'LineWidth',1.5,'HandleVisibility','off');
+yline(metrics.nees.position.upperBound / metrics.nees.position.aneesExpected, 'k--', ...
+    sprintf('%.0f%% bounds', 100*(1-cfg.metrics.alpha)), ...
+    'LineWidth',1.5,'HandleVisibility','off');
+
 
 xlim([t(1) t(end)]);
 
@@ -241,47 +248,6 @@ end
 
 if cfg.plot.saveFigures
     saveFig(f, 'filepath', cfg.paths.figures, 'filename', 'Fig_Pos_Only_ANEES', ...
-        'printPlotProgress', cfg.save.printPlotProgress, ...
-        'keepFiguresOpen', cfg.save.keepFiguresOpen, ...
-        'exportPDF', cfg.save.exportPDF, ...
-        'saveSVG', cfg.save.saveSVG);
-end
-
-%% Results MC -- Plot E: full-state ANEES
-
-f=figure; hold on; grid on; box on;
-
-for iFilter = 1:metrics.nFilters
-
-    filtername = cfg.filters.names{iFilter};
-
-    plot(t, metrics.nees.fullState.nanees(iFilter,:), ...
-        'LineWidth',2,'Color', C(iFilter,:), ...
-        'DisplayName', filtername);
-
-end
-
-yline(metrics.nees.fullState.naneesExpected,'k-','Expected NEES = 1', ...
-    'LineWidth',2,'HandleVisibility','off');
-
-
-xlim([t(1) t(end)]);
-
-xlabel('Time [s]');
-
-ylabel('Full-state Normalized ANEES');
-
-title(sprintf('Full-state consistency over %d Monte-Carlo runs',metrics.nRuns));
-
-legend('show','Location','northeast','NumColumns',1);
-
-if cfg.noisemodel.outliers.enabled
-    axs = findobj(gcf, 'Type', 'axes');
-    addFaultPatches(axs, cfg.noisemodel.outliers.times);
-end
-
-if cfg.plot.saveFigures
-    saveFig(f, 'filepath', cfg.paths.figures, 'filename', 'Fig_Full_State_ANEES', ...
         'printPlotProgress', cfg.save.printPlotProgress, ...
         'keepFiguresOpen', cfg.save.keepFiguresOpen, ...
         'exportPDF', cfg.save.exportPDF, ...
