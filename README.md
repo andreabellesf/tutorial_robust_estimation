@@ -118,7 +118,7 @@ $$
 \mathbf{x}_t = [\mathbf{p}_t^\mathsf{T}\;\mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
 $$
 
-where $\mathbf{p}_t=[x_t,y_t,z_t]^\mathsf{T}$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $\delta\mathbf{t}_t=[\delta t_{1,t},\ldots,\delta t_{C,t}]^\mathsf{T}$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
+where $`\mathbf{p}_t = [x_t, y_t, z_t]^{\mathsf{T}}`$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $`\delta\mathbf{t}_t = [\delta t_{1,t}, \ldots, \delta t_{C,t}]^{\mathsf{T}}`$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
 
 The corrected single-frequency pseudorange from satellite $s$ is modeled as
 
