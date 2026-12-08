@@ -1,15 +1,17 @@
-# Robust State Estimation for GNSS Positioning
+# Robust estimation toolbox for satellite-based navigation in MATLAB. Companion code to "Fighting the Mismatch: A Tutorial on Robust Estimation for Navigation".
 
-### Code repository for robust nonlinear state estimation
+### Code repository
 
 This repository provides a MATLAB-based experimental framework for understanding, implementing, and benchmarking robust state estimation techniques under model mismatch through Global Navigation Satellite System (GNSS) positioning examples.
 
-The framework considers single-point positioning (SPP) using single-frequency pseudorange observations from multiple GNSS constellations. It supports both **real-world GNSS datasets** and **controlled synthetic scenarios**, enabling the evaluation of positioning accuracy, robustness against outliers, and consistency of the estimators.
+The framework considers a non-linear estimation problem using single-frequency pseudorange observations from multiple GNSS constellations. It supports both **real-world GNSS datasets** and **controlled synthetic scenarios**, enabling the evaluation of positioning accuracy, robustness against outliers, and consistency of the estimators.
 
 The repository accompanies the article **Fighting the Mismatch: A Tutorial on Robust Estimation for Localization and Navigation** by **Andrea Bellés, Helena Calatrava, Paul Chauchat, Jordi Vilà-Valls, Pau Closas and Daniel Medina**.
 
 ## Table of contents
 
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
 - [Overview](#overview)
 - [Experimental workflow](#experimental-workflow)
 - [GNSS positioning problem](#gnss-positioning-problem)
@@ -25,6 +27,42 @@ The repository accompanies the article **Fighting the Mismatch: A Tutorial on Ro
 - [Citation](#citation)
 - [Acknowledgments](#acknowledgments)
 
+## Prerequisites
+
+The toolbox was developed and tested using MATLAB R2024b (v24.2) with the following MathWorks toolboxes:
+
+- Mapping Toolbox
+- Statistics and Machine Learning Toolbox
+
+Compatibility with earlier MATLAB releases has not been verified.
+
+## Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/andreabellesf/tutorial_robust_estimation.git
+   ```
+
+2. Open MATLAB and navigate to the root directory of the cloned repository:
+
+   ```matlab
+   cd('path/to/repository')
+   ```
+
+3. Add the repository and its subdirectories to the MATLAB search path:
+
+   ```matlab
+   addpath(genpath(pwd));
+   ```
+
+4. Optionally, save the MATLAB search path for future sessions:
+
+   ```matlab
+   savepath;
+   ```
+
+The toolbox is now ready to use.
 
 ## Overview
 
@@ -42,7 +80,7 @@ The framework provides a common GNSS positioning problem for comparing five EKF-
 
 ```mermaid
 flowchart TD
-    A[GNSS positioning problem<br/>3D position and constellation clock offsets<br/>Single-frequency pseudoranges]
+    A[GNSS positioning problem]
     A --> B[Real-world scenario]
     A --> C[Synthetic scenario]
     B --> B1[Satellite positions<br/>GNSS observables<br/>Ground truth]
@@ -56,21 +94,19 @@ flowchart TD
     D2 --> MC
     D3 --> MC
     MC --> E
-    E --> F1[Conventional EKF]
+    E --> F1[EKF]
     E --> F2[Huber R-EKF]
-    E --> F3[RANSAC-EKF]
+    E --> F3[C-EKF]
     E --> F4[VB-EKF]
-    E --> F5[GMMM-EKF]
-    E --> F6[GMMM-EM-EKF]
-    F1 --> G[Performance assessment]
+    E --> F5[GMM-EKF]
+    E --> F6[GMM-EM-EKF]
+    F1 --> G[Metrics]
     F2 --> G
     F3 --> G
     F4 --> G
     F5 --> G
     G --> H1[3D position Error/RMSE]
-    G --> H2[Position consistency]
-    G --> H3[Full-state consistency]
-    G --> H4[NEES]
+    G --> H2[Position NEES]
 ```
 
 ## GNSS positioning problem
@@ -78,10 +114,10 @@ flowchart TD
 Let $C$ denote the number of GNSS constellations included in the estimation problem and $M$ the number of available satellite observations at time $t$. The state vector is
 
 $$
-\mathbf{x}_t = [\mathbf{p}_t^\mathsf{T},\;\mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
+\mathbf{x}_t = [\mathbf{p}_t^\mathsf{T}\;\mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
 $$
 
-where $\mathbf{p}_t=[x_t,y_t,z_t]^\mathsf{T}$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $\delta\mathbf{t}_t=[\delta t_{1,t},\ldots,\delta t_{C,t}]^\mathsf{T}$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
+where $$\mathbf{p}_t=[x_t,y_t,z_t]^\mathsf{T}$$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $\delta\mathbf{t}_t=[\delta t_{1,t},\ldots,\delta t_{C,t}]^\mathsf{T}$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
 
 The corrected single-frequency pseudorange from satellite $s$ is modeled as
 
