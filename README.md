@@ -1,4 +1,4 @@
-# Robust estimation toolbox for satellite-based navigation in MATLAB. Companion code to "Fighting the Mismatch: A Tutorial on Robust Estimation for Navigation".
+# Robust estimation toolbox for satellite-based navigation in MATLAB
 
 ### Code repository
 
