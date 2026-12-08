@@ -12,6 +12,7 @@ The repository accompanies the article **Fighting the Mismatch: A Tutorial on Ro
 
 - [Prerequisites](#prerequisites)
 - [Installation](#installation)
+- [License and Citation](#license-and-citation)
 - [Overview](#overview)
 - [Experimental workflow](#experimental-workflow)
 - [GNSS positioning problem](#gnss-positioning-problem)
@@ -24,7 +25,6 @@ The repository accompanies the article **Fighting the Mismatch: A Tutorial on Ro
 - [Getting started](#getting-started)
 - [Results and visualization](#results-and-visualization)
 - [Reproducibility and extensions](#reproducibility-and-extensions)
-- [Citation](#citation)
 - [Acknowledgments](#acknowledgments)
 
 ## Prerequisites
@@ -63,6 +63,24 @@ Compatibility with earlier MATLAB releases has not been verified.
    ```
 
 The toolbox is now ready to use.
+
+## License and Citation
+
+This toolbox is released under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+If you use this repository in your research, please cite the accompanying paper:
+
+```bibtex
+@article{robust_gnss_positioning,
+  author  = {AUTHOR NAMES},
+  title   = {PAPER TITLE},
+  journal = {JOURNAL NAME},
+  year    = {YEAR},
+  doi     = {DOI}
+}
+
+- Paper: [publication link]
+- Repository: [repository URL](https://github.com/andreabellesf/tutorial_robust_estimation)
 
 ## Overview
 
@@ -774,24 +792,6 @@ No numerical performance ranking is asserted here. The relative performance of t
 For each published experiment, record the repository version or commit, MATLAB release, dataset version, configuration, random seeds, Monte Carlo count, estimator parameters, and evaluation epoch selection. Save the estimated states, covariance matrices, and metrics to permit independent post-processing.
 
 The modular framework can be extended by introducing new GNSS datasets, receiver trajectories, measurement noise distributions, outlier profiles, state-space models, or robust filtering techniques. New estimators should return comparable state estimates and uncertainty information where available.
-
-## Citation
-
-If you use this repository in your research, please cite the accompanying article:
-
-```bibtex
-@article{robust_gnss_positioning,
-  author  = {AUTHOR NAMES},
-  title   = {PAPER TITLE},
-  journal = {JOURNAL NAME},
-  year    = {YEAR},
-  doi     = {DOI}
-}
-```
-
-- Paper: [publication link]
-- Repository: [repository URL]
-- Dataset references: [dataset citations and access instructions]
 
 ## Acknowledgments
 
