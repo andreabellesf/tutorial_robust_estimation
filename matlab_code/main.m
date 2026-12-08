@@ -31,7 +31,7 @@
 %
 %**************************************************************************
 
-clear all; close all; clc;
+clear; close all; clc;
 
 %%% Load files and functions in subdir
 myFolder = fileparts(which(mfilename)); % Determine where your m-file's folder is.
@@ -48,13 +48,9 @@ fprintf('\n--------------------------------------\n');
 
 fprintf('\nSetting up cofiguration...\n');
 
-%%%% HERE COMMENT ADD OR UNCOMMENT CONFIG FILE OF CHOICE TO BE TESTED %%%%%
-% cfg = real_data_scenario_1_config(); 
 cfg = real_data_scenario_2_config(); 
 % cfg = synth_data_nominal_scenario_config();
 % cfg = synth_data_outliers_test_1_scenario_config();
-% cfg = synth_data_outliers_test_2_scenario_config();
-% cfg = synth_data_outliers_test_3_scenario_config();
 
 rng(cfg.scenario.randomSeed);
 

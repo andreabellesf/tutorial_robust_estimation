@@ -17,15 +17,19 @@ function addFaultPatches(ax, epochs)
 
 % Current y-axis limits
 
-for i=1:numel(ax)
+I = numel(ax);
+
+for i=1:I
 
     ax_i = ax(i);
     yl = ylim(ax_i);
+
+    J = size(epochs, 1);
     
     % Add one patch per fault interval
-    for i = 1:size(epochs, 1)
-        x1 = epochs(i, 1); % start time
-        x2 = epochs(i, 2); % end time
+    for j = 1:J
+        x1 = epochs(j, 1); % start time
+        x2 = epochs(j, 2); % end time
         p = patch(ax_i, ...
             [x1 x2 x2 x1], ...
             [yl(1) yl(1) yl(2) yl(2)], ...

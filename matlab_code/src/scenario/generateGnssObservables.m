@@ -87,7 +87,7 @@ for t=1:nEpochs
 end
 
 %% Store satellite-related info and ideal code measurements
-gnss.truePseudorange = trueRho;
+gnss.truePseudorange = truePseudorange;
 gnss.satPosX = satPos_X(1:nEpochs, :);
 gnss.satPosY = satPos_Y(1:nEpochs, :);
 gnss.satPosZ = satPos_Z(1:nEpochs, :);

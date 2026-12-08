@@ -209,7 +209,7 @@ function [ax, h] = skyPlot(elevation, azimuth, varargin)
             colorStops = [1.00 0.20 0.00; 1.00 1.00 0.00; 0.00 0.80 0.00];
             cmap = interp1([0 0.5 1], colorStops, linspace(0, 1, 256));
             colormap(ax, cmap);
-            caxis(ax, opt.snrlimits);
+            clim(ax, opt.snrlimits);
             h.coloredSatellites = scatter(ax, xSat(goodSNR), ySat(goodSNR), opt.markersize^2, snr(goodSNR), 'filled', 'MarkerEdgeColor', 'none');
 
             h.colorbar = colorbar(ax, 'eastoutside');

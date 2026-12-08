@@ -68,7 +68,7 @@ end
 noise = zeros(nEpochs,nSatTotal);
 
 % Nominal measurement noise covariance
-R = sigma^2 * eye(nSatTotal);
+% R = sigma^2 * eye(nSatTotal);
 
 % Satellite visibility and outlier masks
 maskVisible = ~isnan(scenario.gnss.truePseudorange);
