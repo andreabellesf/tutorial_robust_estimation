@@ -83,12 +83,12 @@ flowchart TD
     A[GNSS positioning problem]
     A --> B[Real-world scenario]
     A --> C[Synthetic scenario]
-    B --> B1[Satellite positions, GNSS observables, Ground truth]
-    C --> C1[- Satellite position snapshot<br/>Synthetic trajectory<br/>Synthetic observables]
-    B1 --> D0[C0: Real-world data<br/>No additional contamination]
-    C1 --> D1[C1: Nominal<br/>Gaussian noise]
-    C1 --> D2[C2: Outlier test 1<br/>Gaussian noise + profile 1]
-    C1 --> D3[C3: Outlier test 2<br/>Gaussian noise + profile 2]
+    B --> B1[Satellite positions, GNSS observables, ground truth]
+    C --> C1[Satellite position snapshot, synthetic trajectory, synthetic observables]
+    B1 --> D0[C0: Real-world data, no additional contamination]
+    C1 --> D1[C1: Nominal, Gaussian noise]
+    C1 --> D2[C2: Outlier test 1, Gaussian noise + profile 1]
+    C1 --> D3[C3: Outlier test 2, Gaussian noise + profile 2]
     D0 --> E[State estimation and evaluation]
     D1 --> MC[Monte Carlo realizations]
     D2 --> MC
@@ -107,6 +107,7 @@ flowchart TD
     F5 --> G
     G --> H1[3D position Error/RMSE]
     G --> H2[Position NEES]
+    G --> H3[...]
 ```
 
 ## GNSS positioning problem
@@ -117,7 +118,7 @@ $$
 \mathbf{x}_t = [\mathbf{p}_t^\mathsf{T}\;\mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
 $$
 
-where $$\mathbf{p}_t=[x_t,y_t,z_t]^\mathsf{T}$$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $\delta\mathbf{t}_t=[\delta t_{1,t},\ldots,\delta t_{C,t}]^\mathsf{T}$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
+where $\mathbf{p}_t=[x_t,y_t,z_t]^\mathsf{T}$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $\delta\mathbf{t}_t=[\delta t_{1,t},\ldots,\delta t_{C,t}]^\mathsf{T}$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
 
 The corrected single-frequency pseudorange from satellite $s$ is modeled as
 
