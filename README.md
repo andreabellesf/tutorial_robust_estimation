@@ -1,9 +1,5 @@
 # Robust estimation toolbox for satellite-based navigation in MATLAB
 
-
-https://github.com/user-attachments/assets/43928d17-bab9-4df8-bfc3-0b8a1e9e2b76
-
-
 ### Code repository
 
 This repository provides a MATLAB-based experimental framework for understanding, implementing, and benchmarking robust state estimation techniques under model mismatch through Global Navigation Satellite System (GNSS) positioning examples.
@@ -11,6 +7,8 @@ This repository provides a MATLAB-based experimental framework for understanding
 The framework considers a non-linear estimation problem using single-frequency pseudorange observations from multiple GNSS constellations. It supports both **real-world GNSS datasets** and **controlled synthetic scenarios**, enabling the evaluation of positioning accuracy, robustness against outliers, and consistency of the estimators.
 
 The repository accompanies the article **Fighting the Mismatch: A Tutorial on Robust Estimation for Localization and Navigation** by **Andrea Bellés, Helena Calatrava, Paul Chauchat, Jordi Vilà-Valls, Pau Closas and Daniel Medina**.
+
+https://github.com/user-attachments/assets/43928d17-bab9-4df8-bfc3-0b8a1e9e2b76
 
 ## Table of contents
 
