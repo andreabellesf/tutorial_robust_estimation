@@ -83,7 +83,7 @@ if cfg.scenario.enableRealData
                                     cfg.scenario.name, cfg.data.name);
 else
     
-    cfg.data.path = fullfile(cfg.paths.root,'data','snapshot_satellite');
+    cfg.data.path = fullfile(cfg.paths.root,'data','synthetic');
         
     % Output directory for saving results in a mat file
     cfg.paths.results = fullfile(cfg.paths.root, 'results', 'synthetic', ...
