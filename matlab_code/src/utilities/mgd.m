@@ -19,7 +19,7 @@ function x=mgd(N,d,rmean,covariance)
 %Updated May 17 2007, Updated Feb 5th 2006, original version 2004.
 
 %Parse input parameters
-[rowsm,colsm]=size(rmean);
+[~,colsm]=size(rmean);
 lengthmean=length(rmean);
 [rowsv,colsv]=size(covariance);
 if rowsv ~= colsv 

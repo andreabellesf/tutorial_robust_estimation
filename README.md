@@ -1,15 +1,18 @@
-# Robust State Estimation for GNSS Positioning
+# Robust estimation toolbox for satellite-based navigation in MATLAB
 
-### Code repository for robust nonlinear state estimation
+### Code repository
 
 This repository provides a MATLAB-based experimental framework for understanding, implementing, and benchmarking robust state estimation techniques under model mismatch through Global Navigation Satellite System (GNSS) positioning examples.
 
-The framework considers single-point positioning (SPP) using single-frequency pseudorange observations from multiple GNSS constellations. It supports both **real-world GNSS datasets** and **controlled synthetic scenarios**, enabling the evaluation of positioning accuracy, robustness against outliers, and consistency of the estimators.
+The framework considers a non-linear estimation problem using single-frequency pseudorange observations from multiple GNSS constellations. It supports both **real-world GNSS datasets** and **controlled synthetic scenarios**, enabling the evaluation of positioning accuracy, robustness against outliers, and consistency of the estimators.
 
 The repository accompanies the article **Fighting the Mismatch: A Tutorial on Robust Estimation for Localization and Navigation** by **Andrea Bellés, Helena Calatrava, Paul Chauchat, Jordi Vilà-Valls, Pau Closas and Daniel Medina**.
 
 ## Table of contents
 
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [License and Citation](#license-and-citation)
 - [Overview](#overview)
 - [Experimental workflow](#experimental-workflow)
 - [GNSS positioning problem](#gnss-positioning-problem)
@@ -19,12 +22,64 @@ The repository accompanies the article **Fighting the Mismatch: A Tutorial on Ro
 - [State estimation techniques](#state-estimation-techniques)
 - [Monte Carlo evaluation](#monte-carlo-evaluation)
 - [Performance metrics](#performance-metrics)
-- [Getting started](#getting-started)
 - [Results and visualization](#results-and-visualization)
 - [Reproducibility and extensions](#reproducibility-and-extensions)
-- [Citation](#citation)
-- [Acknowledgments](#acknowledgments)
 
+## Prerequisites
+
+The toolbox was developed and tested using MATLAB R2024b (v24.2) with the following MathWorks toolboxes:
+
+- Mapping Toolbox
+- Statistics and Machine Learning Toolbox
+
+Compatibility with earlier MATLAB releases has not been verified.
+
+## Installation
+
+1. Clone the repository:
+
+   ```bash
+   git clone https://github.com/andreabellesf/tutorial_robust_estimation.git
+   ```
+
+2. Open MATLAB and navigate to the root directory of the cloned repository:
+
+   ```matlab
+   cd('path/to/repository')
+   ```
+
+3. Add the repository and its subdirectories to the MATLAB search path:
+
+   ```matlab
+   addpath(genpath(pwd));
+   ```
+
+4. Optionally, save the MATLAB search path for future sessions:
+
+   ```matlab
+   savepath;
+   ```
+
+The toolbox is now ready to use.
+
+## License and Citation
+
+This toolbox is released under the MIT License. See the [LICENSE](LICENSE) file for details.
+
+If you use this repository in your research, please cite the accompanying paper:
+
+```bibtex
+@article{robust_gnss_positioning,
+  author  = {Andrea Bellés, Helena Calatrava, Paul Chauchat, Jordi Vilà-Valls, Pau Closas and Daniel Medina},
+  title   = {Fighting the Mismatch: A Tutorial on Robust Estimation for Localization and Navigation},
+  journal = {JOURNAL NAME},
+  year    = {2027},
+  doi     = {DOI}
+}
+```
+
+- Paper: [publication link]
+- Repository: [repository URL](https://github.com/andreabellesf/tutorial_robust_estimation)
 
 ## Overview
 
@@ -42,37 +97,37 @@ The framework provides a common GNSS positioning problem for comparing five EKF-
 
 ```mermaid
 flowchart TD
-    A[GNSS positioning problem<br/>3D position and constellation clock offsets<br/>Single-frequency pseudoranges]
+    A[GNSS positioning problem]
     A --> B[Real-world scenario]
     A --> C[Synthetic scenario]
-    B --> B1[Satellite positions<br/>GNSS observables<br/>Ground truth]
-    C --> C1[Satellite position snapshot<br/>Synthetic trajectory<br/>Synthetic observables]
-    B1 --> D0[C0: Real-world data<br/>No additional contamination]
-    C1 --> D1[C1: Nominal<br/>Gaussian noise]
-    C1 --> D2[C2: Outlier test 1<br/>Gaussian noise + profile 1]
-    C1 --> D3[C3: Outlier test 2<br/>Gaussian noise + profile 2]
+    B --> B1[Satellite positions, GNSS observables, ground truth]
+    C --> C1[Satellite position snapshot, synthetic trajectory, synthetic observables]
+    B1 --> D0[C0: Real-world data, no additional contamination]
+    C1 --> D1[C1: Nominal, Gaussian noise]
+    C1 --> D2[C2: Outlier test 1, Gaussian noise + profile 1]
+    C1 --> D3[C3: Outlier test 2, Gaussian noise + profile 2]
     D0 --> E[State estimation and evaluation]
     D1 --> MC[Monte Carlo realizations]
     D2 --> MC
     D3 --> MC
     MC --> E
-    E --> F1[Conventional EKF]
+    E --> F1[EKF]
     E --> F2[Huber R-EKF]
-    E --> F3[RANSAC-EKF]
+    E --> F3[C-EKF]
     E --> F4[VB-EKF]
-    E --> F5[GMMM-EKF]
-    E --> F6[GMMM-EM-EKF]
+    E --> F5[GMM-EKF]
+    E --> F6[GMM-EM-EKF]
     E --> F7[Student-t KF]
-    F1 --> G[Performance assessment]
+    F1 --> G[Metrics]
     F2 --> G
     F3 --> G
     F4 --> G
     F5 --> G
+    F6 --> G
     F7 --> G
     G --> H1[3D position Error/RMSE]
-    G --> H2[Position consistency]
-    G --> H3[Full-state consistency]
-    G --> H4[NEES]
+    G --> H2[Position NEES]
+    G --> H3[...]
 ```
 
 ## GNSS positioning problem
@@ -80,10 +135,10 @@ flowchart TD
 Let $C$ denote the number of GNSS constellations included in the estimation problem and $M$ the number of available satellite observations at time $t$. The state vector is
 
 $$
-\mathbf{x}_t = [\mathbf{p}_t^\mathsf{T},\;\mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
+\mathbf{x}_t = [\mathbf{p}_t^\mathsf{T}, \mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
 $$
 
-where $\mathbf{p}_t=[x_t,y_t,z_t]^\mathsf{T}$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $\delta\mathbf{t}_t=[\delta t_{1,t},\ldots,\delta t_{C,t}]^\mathsf{T}$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
+where $`\mathbf{p}_t = [x_t, y_t, z_t]^{\mathsf{T}}`$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $`\delta\mathbf{t}_t = [\delta t_{1,t}, \ldots, \delta t_{C,t}]^{\mathsf{T}}`$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
 
 The corrected single-frequency pseudorange from satellite $s$ is modeled as
 
@@ -91,12 +146,12 @@ $$
 \rho^{s}_{t}=\|\mathbf{p}_t-\mathbf{p}^{s}_{t}\|_2+\delta t_{c(s),t}+n^{s}_{t},\qquad m=1,\ldots,M,
 $$
 
-where $\mathbf{p}^{s}_{t}$ is the satellite position, $c(s)$ identifies its constellation, and $v^{s}_{t}$ is the residual measurement error. Satellite clock offsets, ionospheric and tropospheric delays, and other modeled systematic effects are assumed to have been corrected consistently with the observation model.
+where $`\mathbf{p}^{s}_{t}`$ is the satellite position, $c(s)$ identifies its constellation, and $v^{s}_{t}$ is the residual measurement error. Satellite clock offsets, ionospheric and tropospheric delays, and other modeled systematic effects are assumed to have been corrected consistently with the observation model.
 
 The nonlinear state-space representation is
 
 $$
-\mathbf{x}_t=f_t(\mathbf{x}_{t-1})+\mathbf{w}_{t-1}, \qquad \boldsymbol{\rho}_t=h_t(\mathbf{x}_t)+\mathbf{n}_t.
+\mathbf{x}_{t} = f_t(\mathbf{x}_{t-1})+\mathbf{w}_{t-1}, \qquad \boldsymbol{\rho}_t=h_t(\mathbf{x}_t)+\mathbf{n}_t.
 $$
 
 The process model, process noise covariance, and nominal measurement covariance must be specified in the experiment configuration. The number of observations and satellite geometry may vary over time. Measurement redundancy and observability must be considered when estimating constellation-specific clock offsets and rejecting measurements.
@@ -653,7 +708,7 @@ Use reproducible random seeds and document any estimator-internal randomness (e.
 
 ## Performance metrics
 
-Let $K$ denote the number of evaluated epochs, $L$ the number of realizations, $\widehat{\mathbf{x}}_t^{(\ell)}$ the estimated state, and $\mathbf{P}_t^{(\ell)}$ its estimated error covariance.
+Let $K$ denote the number of evaluated epochs, $L$ the number of realizations, $`\widehat{\mathbf{x}}_t^{(\ell)}`$ the estimated state, and $`\mathbf{P}_t^{(\ell)}`$ its estimated error covariance.
 
 ### 3D positioning RMSE
 
@@ -673,7 +728,7 @@ Results are expressed in meters. For real data, use the reference trajectory and
 
 ### Position consistency
 
-Compare each position-component estimation error with its covariance-derived uncertainty bounds, for example $\pm 3\sqrt{[\mathbf{P}_{p,t}]_{ii}}$, where $\mathbf{P}_{p,t}$ is the position covariance submatrix. These are marginal uncertainty bounds, not a joint 3D confidence region. Under calibrated Gaussian errors, the nominal marginal coverage is approximately 99.73%.
+Compare each position-component estimation error with its covariance-derived uncertainty bounds, for example $`\pm 3\sqrt{[\mathbf{P}_{p,t}]_{ii}}`$, where $`\mathbf{P}_{p,t}`$ is the position covariance submatrix. These are marginal uncertainty bounds, not a joint 3D confidence region. Under calibrated Gaussian errors, the nominal marginal coverage is approximately 99.73%.
 
 ### Full-state consistency
 
@@ -681,7 +736,7 @@ Apply the same component-wise analysis to all state elements, including receiver
 
 ### Normalized estimation error squared (NEES)
 
-Define the state estimation error as $\mathbf{e}_t^{(\ell)}=\widehat{\mathbf{x}}_t^{(\ell)}-\mathbf{x}_t^{\mathrm{true}}$. The NEES is
+Define the state estimation error as $`\mathbf{e}_t^{(\ell)}=\widehat{\mathbf{x}}_t^{(\ell)}-\mathbf{x}_t^{\mathrm{true}}`$. The NEES is
 
 $$
 \epsilon_t^{(\ell)}=(\mathbf{e}_t^{(\ell)})^\mathsf{T}(\mathbf{P}_t^{(\ell)})^{-1}\mathbf{e}_t^{(\ell)}.
@@ -708,27 +763,6 @@ Values above the upper bound indicate potential overconfidence; values below the
 | Full-state consistency | If full-state truth is available | Yes |
 | Position NEES | Yes | Yes |
 | Full-state NEES | If full-state truth is available | Yes |
-
-
-## Getting started
-
-### Requirements
-
-- MATLAB R2024b or later.
-- No MATLAB toolboxes are required.
-- Real-world dataset and satellite-position snapshot in the expected input format.
-
-Geographic visualizations may require internet access for online basemaps. Document toolbox requirements according to the actual implementation.
-
-### Installation
-
-```bash
-git clone <repository-url>
-cd tutorial_robust_estimation
-```
-
-Open the repository in MATLAB and add the required source directories to the MATLAB path. Place the input datasets in the corresponding data directories according to the documented data format.
-
 
 ## Results and visualization
 
@@ -758,25 +792,3 @@ No numerical performance ranking is asserted here. The relative performance of t
 For each published experiment, record the repository version or commit, MATLAB release, dataset version, configuration, random seeds, Monte Carlo count, estimator parameters, and evaluation epoch selection. Save the estimated states, covariance matrices, and metrics to permit independent post-processing.
 
 The modular framework can be extended by introducing new GNSS datasets, receiver trajectories, measurement noise distributions, outlier profiles, state-space models, or robust filtering techniques. New estimators should return comparable state estimates and uncertainty information where available.
-
-## Citation
-
-If you use this repository in your research, please cite the accompanying article:
-
-```bibtex
-@article{robust_gnss_positioning,
-  author  = {AUTHOR NAMES},
-  title   = {PAPER TITLE},
-  journal = {JOURNAL NAME},
-  year    = {YEAR},
-  doi     = {DOI}
-}
-```
-
-- Paper: [publication link]
-- Repository: [repository URL]
-- Dataset references: [dataset citations and access instructions]
-
-## Acknowledgments
-
-[Acknowledge collaborators, dataset providers, institutions, and funding sources, as applicable.]
