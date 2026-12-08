@@ -1,11 +1,8 @@
-function cfg = synth_data_outliers_test_3_scenario_config()
-% synth_data_outliers_test_3_scenario_config:    Define the default configuration for the simulation of the
-%                                           GNSS navigation tutorial using sythetic data generated during the simlation.
-%                                           In this config file, additive zero-mean Gaussian noises is affecting the true
-%                                           GNSS code measurements as well
-%                                           as outliers according to the config below.
+function cfg = defaultConfig()
+% defaultConfig:    Define the default configuration for the simulation of the
+%                   GNSS navigation tutorial.
 %
-%   cfg = synth_data_outliers_test_2_scenario_config() returns the configuration structure containing
+%   cfg = defaultConfig() returns the configuration structure containing
 %   all parameters required for:
 %
 %       - Scenario definition
@@ -32,7 +29,7 @@ function cfg = synth_data_outliers_test_3_scenario_config()
 %   - 'nominal'
 %   - 'test_1'
 %   -  ....
-cfg.scenario.name = 'outliers_test_3';  % Replace for the desired name for the scenario
+cfg.scenario.name = 'default';         % Replace for the desired name for the scenario
 
 % Reproducibility
 cfg.scenario.randomSeed = 42;          % Nonnegative integer
@@ -47,7 +44,7 @@ cfg.scenario.enableGAL = true;         % Enable Galileo [logical]
 
 % Number of enabled GNSS constellations
 cfg.scenario.nCons = nnz([cfg.scenario.enableGPS, ...
-                          cfg.scenario.enableGAL]);
+                          cfg.scenario.enableGAL]);   % nnz: number of non-zeros (counts enabled constellations)
 
 % Data source
 %   false : Synthetic GNSS data
@@ -66,7 +63,7 @@ cfg.paths.root = fileparts(configDir);
     %   - 'Dataset_1_Munich_DOY188_2026_Car_nEpochs_2000_DLR_Site' (real data)
     %   - 'Dataset_2_Munich_DOY188_2026_Car_nEpochs_2000_Highway' (real data)
     %   - 'opensky_2022_neustrelitz' (snapshot, used for synthetic)
-cfg.data.name = 'opensky_2022_neustrelitz';              % Dataset name [char/string]
+cfg.data.name = 'XXXXXX';              % Dataset name [char/string]
 
 % Synthetic data filenames (only for synthetic case, otherwise is not used)
 cfg.data.satPosFile  = [cfg.data.name '_satellite_positions']; % ECEF coordinates 
@@ -97,7 +94,7 @@ cfg.paths.figures = fullfile(cfg.paths.results,'figures');
 %% Monte Carlo configuration
 
 % Number of independent Monte Carlo realizations
-cfg.montecarlo.numRuns = 2;            % Positive integer
+cfg.montecarlo.numRuns = 20;            % Positive integer
 
 % Base random seed for Monte Carlo realizations
 cfg.montecarlo.baseSeed = 1000;         % Nonnegative integer
@@ -195,18 +192,18 @@ cfg.noisemodel.outliers.times = [300 500;
 %   "gaussian"
 %   "laplacian"
 %   "student-t"
-cfg.noisemodel.outliers.type = "student-t";
+cfg.noisemodel.outliers.type = "gaussian";
 
 % Contamination ratio
 % Format: scalar or [nIntervals x 1]
 % Range: [0,1]
 % A scalar applies the same ratio to all intervals.
-cfg.noisemodel.outliers.epsilon = 1;
+cfg.noisemodel.outliers.epsilon = [0.10;0.30];
 
 % Outlier distribution mean (measurement bias)
 % Format: scalar or [nIntervals x 1]
 % Units: [m]
-cfg.noisemodel.outliers.mu = unifrnd(5,10);
+cfg.noisemodel.outliers.mu = [0;0];
 
 % Outlier variance inflation factor
 % Format: scalar or [nIntervals x 1]
@@ -214,7 +211,7 @@ cfg.noisemodel.outliers.mu = unifrnd(5,10);
 %
 % Outlier variance:
 %   sigmaOutlier^2 = alpha * stdObs^2
-cfg.noisemodel.outliers.alpha = 10;
+cfg.noisemodel.outliers.alpha = [100;100];
 
 % Degrees of freedom for Student's t-distributed outliers
 % Format: scalar or [nIntervals x 1]

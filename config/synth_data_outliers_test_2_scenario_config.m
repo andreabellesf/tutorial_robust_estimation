@@ -47,7 +47,7 @@ cfg.scenario.enableGAL = true;         % Enable Galileo [logical]
 
 % Number of enabled GNSS constellations
 cfg.scenario.nCons = nnz([cfg.scenario.enableGPS, ...
-                          cfg.scenario.enableGAL]);
+                          cfg.scenario.enableGAL]);   % nnz: number of non-zeros (counts enabled constellations)
 
 % Data source
 %   false : Synthetic GNSS data

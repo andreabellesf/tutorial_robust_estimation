@@ -1,8 +1,8 @@
-function cfg = defaultConfig()
-% defaultConfig:    Define the default configuration for the simulation of the
-%                   GNSS navigation tutorial.
+function cfg = real_data_scenario_1_config()
+% real_data_scenario_1_config:    Define the default configuration for the simulation of the
+%                               GNSS navigation tutorial using real data.
 %
-%   cfg = defaultConfig() returns the configuration structure containing
+%   cfg = real_data_scenario_1_config() returns the configuration structure containing
 %   all parameters required for:
 %
 %       - Scenario definition
@@ -29,14 +29,14 @@ function cfg = defaultConfig()
 %   - 'nominal'
 %   - 'test_1'
 %   -  ....
-cfg.scenario.name = 'default';         % Replace for the desired name for the scenario
+cfg.scenario.name = 'nominal';  % Replace for the desired name for the scenario
 
 % Reproducibility
 cfg.scenario.randomSeed = 42;          % Nonnegative integer
 
 % Temporal configuration
 cfg.scenario.dt      = 1;              % Sampling interval [s], scalar > 0
-cfg.scenario.nEpochs = 1000;           % Number of epochs, positive integer
+cfg.scenario.nEpochs = 2000;           % Number of epochs, positive integer
 
 % GNSS constellation configuration
 cfg.scenario.enableGPS = true;         % Enable GPS     [logical]
@@ -44,12 +44,12 @@ cfg.scenario.enableGAL = true;         % Enable Galileo [logical]
 
 % Number of enabled GNSS constellations
 cfg.scenario.nCons = nnz([cfg.scenario.enableGPS, ...
-                          cfg.scenario.enableGAL]);
+                          cfg.scenario.enableGAL]);   % nnz: number of non-zeros (counts enabled constellations)
 
 % Data source
 %   false : Synthetic GNSS data
 %   true  : Real GNSS data
-cfg.scenario.enableRealData = false;
+cfg.scenario.enableRealData = true;
 
 
 %% File names and directories
@@ -63,7 +63,7 @@ cfg.paths.root = fileparts(configDir);
     %   - 'Dataset_1_Munich_DOY188_2026_Car_nEpochs_2000_DLR_Site' (real data)
     %   - 'Dataset_2_Munich_DOY188_2026_Car_nEpochs_2000_Highway' (real data)
     %   - 'opensky_2022_neustrelitz' (snapshot, used for synthetic)
-cfg.data.name = 'XXXXXX';              % Dataset name [char/string]
+cfg.data.name = 'Dataset_1_Munich_DOY188_2026_Car_nEpochs_2000_DLR_Site';              % Dataset name [char/string]
 
 % Synthetic data filenames (only for synthetic case, otherwise is not used)
 cfg.data.satPosFile  = [cfg.data.name '_satellite_positions']; % ECEF coordinates 
@@ -94,7 +94,7 @@ cfg.paths.figures = fullfile(cfg.paths.results,'figures');
 %% Monte Carlo configuration
 
 % Number of independent Monte Carlo realizations
-cfg.montecarlo.numRuns = 20;            % Positive integer
+cfg.montecarlo.numRuns = 1;            % Positive integer
 
 % Base random seed for Monte Carlo realizations
 cfg.montecarlo.baseSeed = 1000;         % Nonnegative integer
@@ -164,7 +164,7 @@ cfg.trajectory.clkSigma = 1;           % [m/s]
 %% Nominal measurement noise
 
 % Enable synthetic measurement noise generation
-cfg.noisemodel.enabled = true;
+cfg.noisemodel.enabled = false;
 
 % Nominal noise distribution
 % Supported options:
@@ -178,7 +178,7 @@ cfg.noisemodel.stdObs = 1;              % [m], scalar > 0
 %% Measurement fault and outlier configuration
 
 % Enable measurement contamination
-cfg.noisemodel.outliers.enabled = true;
+cfg.noisemodel.outliers.enabled = false;
 
 % Outlier occurrence intervals
 % Format: [startTime, endTime] for each interval
@@ -285,7 +285,7 @@ cfg.filters.initClkSigma = 1e5;        % Clock offset std [m]
 % Position must be expressed in the Cartesian frame used by the filter.
 % If initialTrueState enabled (true) , it extracts initial ground truth states
 % and generates perturbed initial position and velocity
-cfg.filters.initialTrueState    = true; 
+cfg.filters.initialTrueState    = false; 
 
 cfg.filters.initialPosition     = [0;0;0];  % [m]       used if initialTrueState = false
 cfg.filters.initialVelocity     = [0;0;0];  % [m/s]     used if initialTrueState = false
@@ -309,7 +309,7 @@ cfg.filters.accSigma = [0.1;0.1;0.1];
 cfg.filters.jerkSigma = [0.01;0.01;0.01];
 
 % Assumed clock process noise standard deviation
-cfg.filters.clkSigma = 1;              % [m/s]
+cfg.filters.clkSigma = 10^5;              % [m/s]
 
 
 %% Robust extended Kalman filter (R-EKF)

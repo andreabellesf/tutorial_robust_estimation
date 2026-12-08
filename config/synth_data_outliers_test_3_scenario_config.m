@@ -1,8 +1,11 @@
-function cfg = real_data_scenario_1_config()
-% real_data_scenario_1_config:    Define the default configuration for the simulation of the
-%                               GNSS navigation tutorial using real data.
+function cfg = synth_data_outliers_test_3_scenario_config()
+% synth_data_outliers_test_3_scenario_config:    Define the default configuration for the simulation of the
+%                                           GNSS navigation tutorial using sythetic data generated during the simlation.
+%                                           In this config file, additive zero-mean Gaussian noises is affecting the true
+%                                           GNSS code measurements as well
+%                                           as outliers according to the config below.
 %
-%   cfg = real_data_scenario_1_config() returns the configuration structure containing
+%   cfg = synth_data_outliers_test_2_scenario_config() returns the configuration structure containing
 %   all parameters required for:
 %
 %       - Scenario definition
@@ -29,14 +32,14 @@ function cfg = real_data_scenario_1_config()
 %   - 'nominal'
 %   - 'test_1'
 %   -  ....
-cfg.scenario.name = 'nominal';  % Replace for the desired name for the scenario
+cfg.scenario.name = 'outliers_test_3';  % Replace for the desired name for the scenario
 
 % Reproducibility
 cfg.scenario.randomSeed = 42;          % Nonnegative integer
 
 % Temporal configuration
 cfg.scenario.dt      = 1;              % Sampling interval [s], scalar > 0
-cfg.scenario.nEpochs = 2000;           % Number of epochs, positive integer
+cfg.scenario.nEpochs = 1000;           % Number of epochs, positive integer
 
 % GNSS constellation configuration
 cfg.scenario.enableGPS = true;         % Enable GPS     [logical]
@@ -44,12 +47,12 @@ cfg.scenario.enableGAL = true;         % Enable Galileo [logical]
 
 % Number of enabled GNSS constellations
 cfg.scenario.nCons = nnz([cfg.scenario.enableGPS, ...
-                          cfg.scenario.enableGAL]);
+                          cfg.scenario.enableGAL]);   % nnz: number of non-zeros (counts enabled constellations)
 
 % Data source
 %   false : Synthetic GNSS data
 %   true  : Real GNSS data
-cfg.scenario.enableRealData = true;
+cfg.scenario.enableRealData = false;
 
 
 %% File names and directories
@@ -63,7 +66,7 @@ cfg.paths.root = fileparts(configDir);
     %   - 'Dataset_1_Munich_DOY188_2026_Car_nEpochs_2000_DLR_Site' (real data)
     %   - 'Dataset_2_Munich_DOY188_2026_Car_nEpochs_2000_Highway' (real data)
     %   - 'opensky_2022_neustrelitz' (snapshot, used for synthetic)
-cfg.data.name = 'Dataset_1_Munich_DOY188_2026_Car_nEpochs_2000_DLR_Site';              % Dataset name [char/string]
+cfg.data.name = 'opensky_2022_neustrelitz';              % Dataset name [char/string]
 
 % Synthetic data filenames (only for synthetic case, otherwise is not used)
 cfg.data.satPosFile  = [cfg.data.name '_satellite_positions']; % ECEF coordinates 
@@ -94,7 +97,7 @@ cfg.paths.figures = fullfile(cfg.paths.results,'figures');
 %% Monte Carlo configuration
 
 % Number of independent Monte Carlo realizations
-cfg.montecarlo.numRuns = 1;            % Positive integer
+cfg.montecarlo.numRuns = 2;            % Positive integer
 
 % Base random seed for Monte Carlo realizations
 cfg.montecarlo.baseSeed = 1000;         % Nonnegative integer
@@ -164,7 +167,7 @@ cfg.trajectory.clkSigma = 1;           % [m/s]
 %% Nominal measurement noise
 
 % Enable synthetic measurement noise generation
-cfg.noisemodel.enabled = false;
+cfg.noisemodel.enabled = true;
 
 % Nominal noise distribution
 % Supported options:
@@ -178,7 +181,7 @@ cfg.noisemodel.stdObs = 1;              % [m], scalar > 0
 %% Measurement fault and outlier configuration
 
 % Enable measurement contamination
-cfg.noisemodel.outliers.enabled = false;
+cfg.noisemodel.outliers.enabled = true;
 
 % Outlier occurrence intervals
 % Format: [startTime, endTime] for each interval
@@ -192,18 +195,18 @@ cfg.noisemodel.outliers.times = [300 500;
 %   "gaussian"
 %   "laplacian"
 %   "student-t"
-cfg.noisemodel.outliers.type = "gaussian";
+cfg.noisemodel.outliers.type = "student-t";
 
 % Contamination ratio
 % Format: scalar or [nIntervals x 1]
 % Range: [0,1]
 % A scalar applies the same ratio to all intervals.
-cfg.noisemodel.outliers.epsilon = [0.10;0.30];
+cfg.noisemodel.outliers.epsilon = 1;
 
 % Outlier distribution mean (measurement bias)
 % Format: scalar or [nIntervals x 1]
 % Units: [m]
-cfg.noisemodel.outliers.mu = [0;0];
+cfg.noisemodel.outliers.mu = unifrnd(5,10);
 
 % Outlier variance inflation factor
 % Format: scalar or [nIntervals x 1]
@@ -211,7 +214,7 @@ cfg.noisemodel.outliers.mu = [0;0];
 %
 % Outlier variance:
 %   sigmaOutlier^2 = alpha * stdObs^2
-cfg.noisemodel.outliers.alpha = [100;100];
+cfg.noisemodel.outliers.alpha = 10;
 
 % Degrees of freedom for Student's t-distributed outliers
 % Format: scalar or [nIntervals x 1]
@@ -285,7 +288,7 @@ cfg.filters.initClkSigma = 1e5;        % Clock offset std [m]
 % Position must be expressed in the Cartesian frame used by the filter.
 % If initialTrueState enabled (true) , it extracts initial ground truth states
 % and generates perturbed initial position and velocity
-cfg.filters.initialTrueState    = false; 
+cfg.filters.initialTrueState    = true; 
 
 cfg.filters.initialPosition     = [0;0;0];  % [m]       used if initialTrueState = false
 cfg.filters.initialVelocity     = [0;0;0];  % [m/s]     used if initialTrueState = false
@@ -309,7 +312,7 @@ cfg.filters.accSigma = [0.1;0.1;0.1];
 cfg.filters.jerkSigma = [0.01;0.01;0.01];
 
 % Assumed clock process noise standard deviation
-cfg.filters.clkSigma = 10^5;              % [m/s]
+cfg.filters.clkSigma = 1;              % [m/s]
 
 
 %% Robust extended Kalman filter (R-EKF)
