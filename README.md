@@ -72,12 +72,13 @@ If you use this repository in your research, please cite the accompanying paper:
 
 ```bibtex
 @article{robust_gnss_positioning,
-  author  = {AUTHOR NAMES},
-  title   = {PAPER TITLE},
+  author  = {Andrea Bellés, Helena Calatrava, Paul Chauchat, Jordi Vilà-Valls, Pau Closas and Daniel Medina},
+  title   = {Fighting the Mismatch: A Tutorial on Robust Estimation for Localization and Navigation},
   journal = {JOURNAL NAME},
-  year    = {YEAR},
+  year    = {2027},
   doi     = {DOI}
 }
+```
 
 - Paper: [publication link]
 - Repository: [repository URL](https://github.com/andreabellesf/tutorial_robust_estimation)
