@@ -22,10 +22,8 @@ The repository accompanies the article **Fighting the Mismatch: A Tutorial on Ro
 - [State estimation techniques](#state-estimation-techniques)
 - [Monte Carlo evaluation](#monte-carlo-evaluation)
 - [Performance metrics](#performance-metrics)
-- [Getting started](#getting-started)
 - [Results and visualization](#results-and-visualization)
 - [Reproducibility and extensions](#reproducibility-and-extensions)
-- [Acknowledgments](#acknowledgments)
 
 ## Prerequisites
 
@@ -744,27 +742,6 @@ Values above the upper bound indicate potential overconfidence; values below the
 | Position NEES | Yes | Yes |
 | Full-state NEES | If full-state truth is available | Yes |
 
-
-## Getting started
-
-### Requirements
-
-- MATLAB R2024b or later.
-- No MATLAB toolboxes are required.
-- Real-world dataset and satellite-position snapshot in the expected input format.
-
-Geographic visualizations may require internet access for online basemaps. Document toolbox requirements according to the actual implementation.
-
-### Installation
-
-```bash
-git clone <repository-url>
-cd tutorial_robust_estimation
-```
-
-Open the repository in MATLAB and add the required source directories to the MATLAB path. Place the input datasets in the corresponding data directories according to the documented data format.
-
-
 ## Results and visualization
 
 The evaluation is intended to provide the following outputs:
@@ -793,7 +770,3 @@ No numerical performance ranking is asserted here. The relative performance of t
 For each published experiment, record the repository version or commit, MATLAB release, dataset version, configuration, random seeds, Monte Carlo count, estimator parameters, and evaluation epoch selection. Save the estimated states, covariance matrices, and metrics to permit independent post-processing.
 
 The modular framework can be extended by introducing new GNSS datasets, receiver trajectories, measurement noise distributions, outlier profiles, state-space models, or robust filtering techniques. New estimators should return comparable state estimates and uncertainty information where available.
-
-## Acknowledgments
-
-[Acknowledge collaborators, dataset providers, institutions, and funding sources, as applicable.]
