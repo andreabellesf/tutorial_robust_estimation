@@ -115,7 +115,7 @@ flowchart TD
 Let $C$ denote the number of GNSS constellations included in the estimation problem and $M$ the number of available satellite observations at time $t$. The state vector is
 
 $$
-\mathbf{x}_t = [\mathbf{p}_t^\mathsf{T}\;\mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
+\mathbf{x}_t = [\mathbf{p}_t^\mathsf{T}, \mathbf{b}_t^\mathsf{T}]^\mathsf{T}\in\mathbb{R}^{3+C},
 $$
 
 where $`\mathbf{p}_t = [x_t, y_t, z_t]^{\mathsf{T}}`$ is the receiver position (e.g., in Earth-centered Earth-fixed coordinates) and $`\delta\mathbf{t}_t = [\delta t_{1,t}, \ldots, \delta t_{C,t}]^{\mathsf{T}}`$ contains constellation-specific receiver clock offsets expressed in meters. An equivalent reference-clock and inter-system-bias parameterization may also be used.
@@ -126,12 +126,12 @@ $$
 \rho^{s}_{t}=\|\mathbf{p}_t-\mathbf{p}^{s}_{t}\|_2+\delta t_{c(s),t}+n^{s}_{t},\qquad m=1,\ldots,M,
 $$
 
-where $\mathbf{p}^{s}_{t}$ is the satellite position, $c(s)$ identifies its constellation, and $v^{s}_{t}$ is the residual measurement error. Satellite clock offsets, ionospheric and tropospheric delays, and other modeled systematic effects are assumed to have been corrected consistently with the observation model.
+where $`\mathbf{p}^{s}_{t}`$ is the satellite position, $c(s)$ identifies its constellation, and $v^{s}_{t}$ is the residual measurement error. Satellite clock offsets, ionospheric and tropospheric delays, and other modeled systematic effects are assumed to have been corrected consistently with the observation model.
 
 The nonlinear state-space representation is
 
 $$
-\mathbf{x}_t=f_t(\mathbf{x}_{t-1})+\mathbf{w}_{t-1}, \qquad \boldsymbol{\rho}_t=h_t(\mathbf{x}_t)+\mathbf{n}_t.
+\mathbf{x}_{t} = f_t(\mathbf{x}_{t-1})+\mathbf{w}_{t-1}, \qquad \boldsymbol{\rho}_t=h_t(\mathbf{x}_t)+\mathbf{n}_t.
 $$
 
 The process model, process noise covariance, and nominal measurement covariance must be specified in the experiment configuration. The number of observations and satellite geometry may vary over time. Measurement redundancy and observability must be considered when estimating constellation-specific clock offsets and rejecting measurements.
