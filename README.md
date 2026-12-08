@@ -688,7 +688,7 @@ Use reproducible random seeds and document any estimator-internal randomness (e.
 
 ## Performance metrics
 
-Let $K$ denote the number of evaluated epochs, $L$ the number of realizations, $\widehat{\mathbf{x}}_t^{(\ell)}$ the estimated state, and $\mathbf{P}_t^{(\ell)}$ its estimated error covariance.
+Let $K$ denote the number of evaluated epochs, $L$ the number of realizations, $`\widehat{\mathbf{x}}_t^{(\ell)}`$ the estimated state, and $`\mathbf{P}_t^{(\ell)}`$ its estimated error covariance.
 
 ### 3D positioning RMSE
 
@@ -708,7 +708,7 @@ Results are expressed in meters. For real data, use the reference trajectory and
 
 ### Position consistency
 
-Compare each position-component estimation error with its covariance-derived uncertainty bounds, for example $\pm 3\sqrt{[\mathbf{P}_{p,t}]_{ii}}$, where $\mathbf{P}_{p,t}$ is the position covariance submatrix. These are marginal uncertainty bounds, not a joint 3D confidence region. Under calibrated Gaussian errors, the nominal marginal coverage is approximately 99.73%.
+Compare each position-component estimation error with its covariance-derived uncertainty bounds, for example $`\pm 3\sqrt{[\mathbf{P}_{p,t}]_{ii}}`$, where $`\mathbf{P}_{p,t}`$ is the position covariance submatrix. These are marginal uncertainty bounds, not a joint 3D confidence region. Under calibrated Gaussian errors, the nominal marginal coverage is approximately 99.73%.
 
 ### Full-state consistency
 
@@ -716,7 +716,7 @@ Apply the same component-wise analysis to all state elements, including receiver
 
 ### Normalized estimation error squared (NEES)
 
-Define the state estimation error as $\mathbf{e}_t^{(\ell)}=\widehat{\mathbf{x}}_t^{(\ell)}-\mathbf{x}_t^{\mathrm{true}}$. The NEES is
+Define the state estimation error as $`\mathbf{e}_t^{(\ell)}=\widehat{\mathbf{x}}_t^{(\ell)}-\mathbf{x}_t^{\mathrm{true}}`$. The NEES is
 
 $$
 \epsilon_t^{(\ell)}=(\mathbf{e}_t^{(\ell)})^\mathsf{T}(\mathbf{P}_t^{(\ell)})^{-1}\mathbf{e}_t^{(\ell)}.
