@@ -114,6 +114,8 @@ fprintf('Computing performance metrics...\n');
 
 metrics = computeMetrics(estimatesMC, metricsMC, cfg.scenario.nCons, cfg.metrics);
 
+printRmseTable(metrics, cfg);
+
 %% 5. Plot and save Montecarlo results and performance metrics
 
 if cfg.plot.metrics

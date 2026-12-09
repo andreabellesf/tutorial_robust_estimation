@@ -166,17 +166,25 @@ The process model, process noise covariance, and nominal measurement covariance 
 
 ## Configuration
 
-The GNSS navigation framework is controlled through a MATLAB configuration structure (`cfg`), which contains all parameters required for scenario generation, GNSS measurement generation, navigation filtering, Monte Carlo simulations, performance evaluation, and visualization. The selected configuration file (among the provided ones or a new one) needs to be indicated in `main.m` in the following manner:
-
+The GNSS navigation framework is controlled through a MATLAB configuration structure (`cfg`), which contains all parameters required for scenario generation, GNSS measurement generation, navigation filtering, Monte Carlo simulations, performance evaluation, and visualization. The scenario is selected by name, without editing `main.m`. Set `scenarioName` before calling `main` (if it is not set, `main.m` uses `'real_highway'`):
 
 ```matlab
-%% 1. Configuration
-
-fprintf('\nSetting up cofiguration...\n');
-
-%%%% HERE COMMENT ADD OR UNCOMMENT CONFIG FILE OF CHOICE TO BE TESTED %%%%%
-% cfg = real_data_scenario_1_config(); 
+scenarioName = 'simulated_test1';
+main
 ```
+
+`main.m` passes the name to `selectConfig.m`, which returns the matching configuration:
+
+| `scenarioName` | Configuration file |
+|---|---|
+| `'real_dlr_site'` | `real_data_scenario_1_config.m` |
+| `'real_highway'` | `real_data_scenario_2_config.m` |
+| `'simulated_nominal'` | `synth_data_nominal_scenario_config.m` |
+| `'simulated_test1'` | `synth_data_outliers_test_1_scenario_config.m` |
+| `'simulated_test2'` | `synth_data_outliers_test_2_scenario_config.m` |
+| `'simulated_test3'` | `synth_data_outliers_test_3_scenario_config.m` |
+
+To add a new scenario, create a new configuration file and add a `case` for it in `selectConfig.m`.
 
 Each configuration file is implemented as a MATLAB function returning a configuration structure. Different simulation scenarios can therefore be defined without modifying the underlying navigation algorithms. The default configuration is defined in `defaultConfig.m`:
 

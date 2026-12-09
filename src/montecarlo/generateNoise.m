@@ -110,7 +110,7 @@ if flagOut
                 continue;
             end
 
-            idxOutlier = idxVisible(randperm(nSatCurrent,nOut));
+            idxOutlier = idxVisible(randperm(nSatCurrent,nOut));   % new random satellites each epoch
 
             % Generate outlier samples
             switch modelOut

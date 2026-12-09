@@ -18,7 +18,7 @@ function [] = plotGmmDiagnostics(scenario, estimatesMC, resultsMC, samplesMC, cf
 
 t = scenario.time(:).';
 n = cfg.scenario.nEpochs;
-nRuns = numel(estimatesMC);
+nRuns = numel(resultsMC);       % one cell per MC run (estimatesMC is a single struct)
 o = cfg.noisemodel.outliers;
 
 % Same colors as plotMetrics (color of each filter = its position in the list)
@@ -35,14 +35,10 @@ iGMM   = find(strcmp(cfg.filters.enabled, 'GMM'));
 iGMMEM = find(strcmp(cfg.filters.enabled, 'GMMEM'));
 
 %% True outliers: which satellite is an outlier at which epoch (per run)
+% trueMaskOutlier (from generateNoise) is [nEpochs x nSat]; transpose to [nSat x nEpochs]
 isOut = cell(1, nRuns);
 for r = 1:nRuns
-    isOut{r} = false(scenario.gnss.nSat(1), n);
-    if o.enabled
-        for i = 1:size(o.times, 1)
-            isOut{r}(samplesMC{r}.gnss.trueMaskOutlier(o.times(i,1):o.times(i,2), :)) = true;
-        end
-    end
+    isOut{r} = samplesMC{r}.gnss.trueMaskOutlier.';
 end
 
 %% Results MC -- Plot I: GMM-EM learned parameters vs truth
