@@ -1,11 +1,14 @@
 function printRmseTable(metrics, cfg)
 %--------------------------------------------------------------------------
-% printRmseTable:   Print a table of 3D position RMSE per filter in the
-%                   command window.
+% printRmseTable:   Print a table of 3D position RMSE and position ANEES
+%                   per filter in the command window.
 %
-%   RMSE = sqrt(mean over epochs of metrics.position.rmse.^2), i.e. the 3D
-%   position error averaged over Monte Carlo runs and epochs [m].
-%   If outliers are simulated, it is also given inside / outside the
+%   RMSE  = sqrt(mean over epochs of metrics.position.rmse.^2), i.e. the 3D
+%           position error averaged over Monte Carlo runs and epochs [m].
+%   ANEES = mean over epochs of metrics.nees.position.nanees, i.e. the
+%           position NEES averaged over Monte Carlo runs and epochs and
+%           divided by 3 (ideal value: 1).
+%   If outliers are simulated, both are also given inside / outside the
 %   outlier windows (cfg.noisemodel.outliers.times).
 %
 %   Inputs:
@@ -14,7 +17,9 @@ function printRmseTable(metrics, cfg)
 %--------------------------------------------------------------------------
 
 names = cfg.filters.names;
-rmse = reshape(metrics.position.rmse, numel(names), []);    % [nFilters x nEpochs]
+nFilters = numel(names);
+rmse  = reshape(metrics.position.rmse, nFilters, []);          % [nFilters x nEpochs]
+anees = reshape(metrics.nees.position.nanees, nFilters, []);   % [nFilters x nEpochs]
 nEpochs = size(rmse, 2);
 
 % Outlier windows (only for simulated outliers)
@@ -28,18 +33,21 @@ if showWin
 end
 
 rms = @(x) sqrt(mean(x.^2, 2, 'omitnan'));
+avg = @(x) mean(x, 2, 'omitnan');
 
-fprintf('\n3D position RMSE [m] (%d MC runs)\n', cfg.montecarlo.numRuns);
+fprintf('\n3D position RMSE [m] and position ANEES (ideal 1), %d MC runs\n', cfg.montecarlo.numRuns);
 if showWin
-    fprintf('%-14s %10s %12s %10s\n', 'Filter', 'All', 'In windows', 'Outside');
-    for k = 1:numel(names)
-        fprintf('%-14s %10.2f %12.2f %10.2f\n', names{k}, ...
-            rms(rmse(k,:)), rms(rmse(k,inWin)), rms(rmse(k,~inWin)));
+    fprintf('%-14s | %-26s | %-26s\n', '', 'RMSE [m]', 'ANEES');
+    fprintf('%-14s | %6s %10s %8s | %6s %10s %8s\n', 'Filter', 'All', 'In windows', 'Outside', 'All', 'In windows', 'Outside');
+    for k = 1:nFilters
+        fprintf('%-14s | %6.2f %10.2f %8.2f | %6.2f %10.2f %8.2f\n', names{k}, ...
+            rms(rmse(k,:)), rms(rmse(k,inWin)), rms(rmse(k,~inWin)), ...
+            avg(anees(k,:)), avg(anees(k,inWin)), avg(anees(k,~inWin)));
     end
 else
-    fprintf('%-14s %10s\n', 'Filter', 'All');
-    for k = 1:numel(names)
-        fprintf('%-14s %10.2f\n', names{k}, rms(rmse(k,:)));
+    fprintf('%-14s | %8s | %6s\n', 'Filter', 'RMSE [m]', 'ANEES');
+    for k = 1:nFilters
+        fprintf('%-14s | %8.2f | %6.2f\n', names{k}, rms(rmse(k,:)), avg(anees(k,:)));
     end
 end
 fprintf('\n');
