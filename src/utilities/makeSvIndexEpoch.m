@@ -1,0 +1,13 @@
+function [idxValidSat, validSat, nSV] = makeSvIndexEpoch(satPos,pseudorange)
+% makeSvIndexEpoch: Return valid satellite id for all pseudorange and satellite positions
+
+% Valid satellite data
+validSat = ...
+    isfinite(pseudorange) & ...
+    isfinite(satPos(1,:)) & ...
+    isfinite(satPos(2,:)) & ...
+    isfinite(satPos(3,:));
+
+idxValidSat = find(validSat);
+nSV = length( idxValidSat );
+end
